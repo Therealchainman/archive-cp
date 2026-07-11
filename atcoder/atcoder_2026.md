@@ -1902,18 +1902,20 @@ struct St {
     int64 cnt;
 };
 
-// Pick the better of two states: minimize cost; on ties keep the LARGER count.
-// Tracking the max count per tie makes count a monotonic function of lambda,
-// which is what the binary search in solve() relies on.
+// Pick the better of two states: minimize cost; on ties keep the SMALLER count.
+// This is an "undershoot" problem (the free optimum forms 0 ABCs, fewer than K),
+// so the supporting penalty lambda is negative. With lambda as a penalty, count(lambda)
+// is non-increasing; the min-count tie-break is what makes the integer binary search
+// land exactly on the supporting breakpoint instead of one step past it.
 static inline St better(const St& a, const St& b) {
     if (a.cost != b.cost) return a.cost < b.cost ? a : b;
-    return a.cnt >= b.cnt ? a : b;
+    return a.cnt <= b.cnt ? a : b;
 }
 
 // Automaton states for matching "ABC": 0 = "", 1 = "A", 2 = "AB".
 //   0 --A--> 1,   anything else --> 0
 //   1 --B--> 2,   --A--> 1,   anything else --> 0
-//   2 --C--> 0 (+1 ABC, reward lambda),   --A--> 1,   anything else --> 0
+//   2 --C--> 0 (+1 ABC, add penalty lambda),   --A--> 1,   anything else --> 0
 // At each position we may keep S[i] (cost 0) or replace it (cost 1).
 pair<int64, int64> solve_penalty(int64 lambda) {
     St dp[3] = {{0, 0}, {INF, 0}, {INF, 0}};
@@ -1937,8 +1939,8 @@ pair<int64, int64> solve_penalty(int64 lambda) {
                 ndp[0] = better(ndp[0], {cur.cost + cB, cur.cnt});
             }
             if (s == 2) {
-                // assign 'C' -> completes "ABC": +1 count, reward lambda
-                ndp[0] = better(ndp[0], {cur.cost + cC - lambda, cur.cnt + 1});
+                // assign 'C' -> completes "ABC": +1 count, penalty lambda
+                ndp[0] = better(ndp[0], {cur.cost + cC + lambda, cur.cnt + 1});
             } else {
                 // 'C' from state 0/1 just breaks back to ""
                 ndp[0] = better(ndp[0], {cur.cost + cC, cur.cnt});
@@ -1969,25 +1971,25 @@ void solve() {
         cout << -1 << endl;
         return;
     }
-    // count(lambda) is non-decreasing; find the smallest lambda with count >= K.
-    // A marginal replacement cost is at most N, so lambda never needs to exceed N.
-    // what is up here, well as the penalty lambda increases
-    // it will decrease for each "ABC" we formed, and since we are minimizing the dp cost
-    // it will be more likely to form more "ABC" to get that minimum cost.
-    // so when it is forming too many ABC, we need decrease the lambda
-    // and when it is forming too few ABC, we need to increase the lambda.
-    int64 lo = 0, hi = N + 1;
+    // lambda is a penalty added per "ABC", so count(lambda) is non-increasing:
+    // as lambda grows, forming an "ABC" costs more, so the optimum forms fewer of them.
+    // We want the smallest lambda whose count drops to <= K (the supporting breakpoint).
+    // Because the free optimum undershoots (count 0 < K), the answer lambda is NEGATIVE;
+    // a marginal "ABC" costs at most N replacements, so lambda lives in [-N, N].
+    //   cnt > K  -> too many "ABC", raise the penalty (lo = mid + 1)
+    //   cnt <= K -> few enough, this lambda is a candidate (hi = mid)
+    int64 lo = -N, hi = N + 1;
     while (lo < hi) {
         int64 mid = lo + (hi - lo) / 2;
         auto [penalizedCost, cnt] = solve_penalty(mid);
-        if (cnt >= K) {
-            hi = mid;
-        } else {
+        if (cnt > K) {
             lo = mid + 1;
+        } else {
+            hi = mid;
         }
     }
     auto [penalizedCost, cnt] = solve_penalty(lo);
-    int64 ans = penalizedCost + lo * K;
+    int64 ans = penalizedCost - lo * K;
     cout << ans << endl;
 }
 

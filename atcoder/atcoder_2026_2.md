@@ -544,3 +544,631 @@ signed main() {
     return 0;
 }
 ```
+
+# Atcoder Beginner Contest 465
+
+## C - Reverse Permutation
+
+### Solution 1: 
+
+```cpp
+int N;
+string S;
+vector<int> ans;
+
+void solve() {
+    cin >> N >> S;
+    ans.resize(N + 1);
+    int idx = N, incr = 0;
+    for (int i = N - 1; i >= 0; --i) {
+        if (S[i] == 'o') {
+            if (incr) {
+                idx++;
+                idx += i;
+            } else {
+                idx--;
+                idx -= i;
+            }
+            incr = !incr;
+        } else {
+            if (incr) {
+                idx++;
+            } else {
+                idx--;
+            }
+        }
+        ans[idx] = i + 1;
+    }
+    for (int i = 0; i < N; ++i) {
+        cout << ans[i] << " ";
+    }
+    cout << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+## D - X to Y
+
+### Solution 1: implicit tree, lca, division.
+
+The key is to draw out it becomes a tree, and you move up or down a branch via dividing by K.
+If you write it out correctly you can see it is about finding LCA in a tree.
+
+```cpp
+int64 X, Y, K;
+
+void solve() {
+    cin >> X >> Y >> K;
+    int ans = 0;
+    while (X != Y) {
+        if (X < Y) {
+            swap(X, Y);
+        }
+        X /= K;
+        ans++;
+    }
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    int T;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## E - Digit Circus
+
+### Solution 1: digit dp, bitmask, remainder modulo 3
+
+```cpp
+const int MOD = 998244353;
+string N;
+// track index, track digits taken, remainder modulo 3, tight bound, zero
+int dp[501][1024][3][2][2];
+
+int dfs(int idx, int mask, int rem, int tight, int zero) {
+    if (idx == N.size()) {
+        if (zero) return 0; // if we have not taken any digit, we cannot form a valid number
+        // will do this in a minute.
+        bool mul3 = rem == 0;
+        bool contains3 = (mask >> 3) & 1;
+        bool contains3Digits = __builtin_popcount(mask) == 3;
+        int cnt = mul3 + contains3 + contains3Digits;
+        return cnt == 1;
+    }
+    if (dp[idx][mask][rem][tight][zero] != -1) return dp[idx][mask][rem][tight][zero];
+    int ans = 0;
+    int cur_digit = N[idx] - '0';
+    for (int d = 0; d < 10; ++d) {
+        if (tight && d > cur_digit) break;
+        if (zero && d == 0) {
+            ans = (ans + dfs(idx + 1, mask, rem, tight && (d == cur_digit), 1)) % MOD;
+            continue;
+        }
+        int new_mask = mask | (1 << d);
+        int new_rem = (rem * 10 + d) % 3;
+        int new_tight = tight && (d == cur_digit);
+        int new_zero = zero && (d == 0);
+        ans = (ans + dfs(idx + 1, new_mask, new_rem, new_tight, new_zero)) % MOD;
+    }
+    return dp[idx][mask][rem][tight][zero] = ans;
+}
+
+void solve() {
+    cin >> N;
+    fill(&dp[0][0][0][0][0], &dp[500][1024][3][2][2], -1);
+    int ans = dfs(0, 0, 0, 1, 1);
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+## F - Sjeltzer
+
+### Solution 1: Inclusion-exclusion principle, 6d prefix sum, flatten 6d to integer coordinate, static 6D range sum query
+
+```cpp
+const int MAXN = 1e6 + 5;
+int N, Q;
+int64 pref[MAXN];
+int pow10[6] = {1, 10, 100, 1000, 10000, 100000};
+
+int64 rangeSum(const vector<int>& corners) {
+    int idx = 0;
+    for (const int d : corners) {
+        if (d < 0) return 0;
+        idx = idx * 10 + d;
+    }
+    return pref[idx];
+}
+
+int digit(int idx, int dim) {
+    return (idx / pow10[5 - dim]) % 10;
+}
+
+void solve() {
+    cin >> N;
+    for (int i = 0; i < N; ++i) {
+        string s;
+        int v;
+        cin >> s >> v;
+        int idx = 0;
+        for (const char ch : s) {
+            idx = idx * 10 + (ch - '0');
+        }
+        pref[idx] += v;
+    }
+
+    // build the 6d prefix sum
+    for (int d = 0; d < 6; ++d) {
+        for (int i = 1; i < MAXN; ++i) {
+            if (digit(i, d) > 0) {
+                pref[i] += pref[i - pow10[5 - d]];
+            }
+        }
+    }
+    cin >> Q;
+    while (Q--) {
+        string x, y;
+        cin >> x >> y;
+        int64 ans = 0;
+        bool invalid = false;
+        for (int i = 0; i < 6; ++i) {
+            if (x[i] > y[i]) {
+                invalid = true;
+            }
+        }
+        if (invalid) {
+            cout << 0 << endl;
+            continue;
+        }
+        for (int mask = 0; mask < (1 << 6); ++mask) {
+            vector<int> corners(6);
+            for (int d = 0; d < 6; ++d) {
+                if ((mask >> d) & 1) {
+                    corners[d] = y[d] - '0';
+                } else {
+                    corners[d] = x[d] - '0' - 1;
+                }
+            }
+            int64 cand = rangeSum(corners);
+            if (__builtin_popcount(mask) % 2 == 0) {
+                ans += cand;
+            } else {
+                ans -= cand;
+            }
+        }
+        cout << ans << endl;
+    }
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+## G - Sum of Mex of Mod of Linear
+
+### Solution 1: dynamic segment tree, modular arithmetic, extended Euclidean algorithm
+
+Change the variable you're summing over.
+Instead of following values forward, ask where a target came from.
+Use gcd + modular inverse instead of simulation.
+Replace many local values with maximal runs.
+
+The hardest insight is realizing that
+
+mex after shifting
+
+is exactly the same thing as
+
+the consecutive run length starting at (-Ck mod M)
+
+Once you see that equivalence, the rest of the solution becomes a data structure problem rather than a modular arithmetic problem.
+
+```cpp
+int N, Q;
+int64 M, C, K, g;
+vector<int64> A;
+
+int64 normMod(int64 x, int64 mod) {
+    x %= mod;
+    if (x < 0) x += mod;
+    return x;
+}
+
+int64 extendedEuclidean(int64 a, int64 b, int64 &x, int64 &y) {
+    if (b == 0) {
+        x = 1;
+        y = 0;
+        return a;
+    }
+    int64 x1, y1;
+    int64 d = extendedEuclidean(b, a % b, x1, y1);
+    x = y1;
+    y = x1 - y1 * (a / b);
+    return d;
+}
+
+// Counts k in [0, K-1] such that C * k ≡ rhs (mod M).
+int64 countKForRhs(int64 rhs) {
+    rhs = normMod(rhs, M);
+    if (rhs % g != 0) return 0;
+
+    int64 C2 = C / g;
+    int64 M2 = M / g;
+    int64 rhs2 = rhs / g;
+
+    int64 inv, y;
+    extendedEuclidean(C2, M2, inv, y);
+    inv = normMod(inv, M2);
+
+    // Smallest nonnegative solution modulo M2.
+    int64 k0 = (int128)inv * rhs2 % M2;
+
+    // Solutions are k0, k0 + M2, k0 + 2*M2, ...; count how many are < K.
+    if (k0 >= K) return 0;
+    return (K - 1 - k0) / M2 + 1;
+}
+
+// c_x = number of k in [0, K-1] with Ck + x ≡ 0 (mod M), i.e. Ck ≡ -x (mod M).
+int64 weightForStart(int64 x) {
+    return countKForRhs(-x);
+}
+
+struct DynamicSegmentTree {
+    struct Node {
+        int left = 0;
+        int right = 0;
+        // Multiplicity of this exact residue (only meaningful at leaves).
+        int cnt = 0;
+        // Length of consecutive present prefix of this interval.
+        int64 left_len = 0;
+        // Sum of c_x over consecutive present suffix of this interval.
+        int64 right_weight_sum = 0;
+        // Sum of c_x * linear_run_length(x) inside this interval.
+        int64 res = 0;
+    };
+
+    int64 M;
+    vector<Node> pool;
+
+    DynamicSegmentTree(int64 M_, int reserveNodes) : M(M_) {
+        pool.reserve(max(2, reserveNodes));
+        pool.emplace_back(); // index 0, null neutral node
+        pool.emplace_back(); // index 1, root
+    }
+
+    int newNode() {
+        pool.emplace_back();
+        return int(pool.size()) - 1;
+    }
+
+    void add(int64 pos, int delta) {
+        update(1, 0, M - 1, pos, delta);
+    }
+
+    void update(int node, int64 lo, int64 hi, int64 pos, int delta) {
+        if (lo == hi) {
+            Node &cur = pool[node];
+            cur.cnt += delta;
+            if (cur.cnt > 0) {
+                int64 cx = weightForStart(lo);
+                cur.left_len = 1;
+                cur.right_weight_sum = cx;
+                cur.res = cx;
+            } else {
+                cur.left_len = 0;
+                cur.right_weight_sum = 0;
+                cur.res = 0;
+            }
+            return;
+        }
+
+        int64 mid = lo + (hi - lo) / 2;
+        if (pos <= mid) {
+            if (!pool[node].left) pool[node].left = newNode();
+            update(pool[node].left, lo, mid, pos, delta);
+        } else {
+            if (!pool[node].right) pool[node].right = newNode();
+            update(pool[node].right, mid + 1, hi, pos, delta);
+        }
+        pull(node, lo, mid, hi);
+    }
+
+    void pull(int node, int64 lo, int64 mid, int64 hi) {
+        int L = pool[node].left;
+        int R = pool[node].right;
+
+        int64 leftSize = mid - lo + 1;
+        int64 rightSize = hi - mid;
+
+        Node &cur = pool[node];
+        Node &leftNode = pool[L];
+        Node &rightNode = pool[R];
+
+        // Consecutive present prefix of parent.
+        cur.left_len = leftNode.left_len;
+        if (leftNode.left_len == leftSize) {
+            cur.left_len += rightNode.left_len;
+        }
+
+        // Weighted consecutive present suffix of parent.
+        cur.right_weight_sum = rightNode.right_weight_sum;
+        if (rightNode.left_len == rightSize) {
+            cur.right_weight_sum += leftNode.right_weight_sum;
+        }
+
+        // Internal contribution: children's res plus runs crossing the boundary.
+        cur.res = leftNode.res + rightNode.res;
+        cur.res += leftNode.right_weight_sum * rightNode.left_len;
+    }
+
+    int64 answer() {
+        Node &root = pool[1];
+        // All residues present: every shifted set is {0,..,M-1}, so mex = M.
+        if (root.left_len == M) {
+            return root.right_weight_sum * M;
+        }
+        // Linear answer plus circular wrap correction.
+        return root.res + root.left_len * root.right_weight_sum;
+    }
+};
+
+void solve() {
+    cin >> N >> M >> C >> K;
+    g = std::gcd(C, M);
+
+    A.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+
+    cin >> Q;
+    vector<pair<int, int64>> queries(Q);
+    for (int q = 0; q < Q; ++q) {
+        int idx;
+        int64 x;
+        cin >> idx >> x;
+        --idx;
+        queries[q] = {idx, x};
+    }
+
+    // At most N + Q distinct touched coordinates; sparse depth ~ log2(M) <= ~32.
+    int reserveNodes = int((N + Q + 5) * 32LL);
+    DynamicSegmentTree seg(M, reserveNodes);
+
+    for (int i = 0; i < N; ++i) {
+        seg.add(A[i], +1);
+    }
+
+    for (auto [idx, x] : queries) {
+        seg.add(A[idx], -1);
+        A[idx] = x;
+        seg.add(A[idx], +1);
+        cout << seg.answer() << endl;
+    }
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+# Atcoder Beginner Contest 466
+
+## C - Count Close Pairs
+
+### Solution 1: interactive, two pointers, monotonicity
+
+For each left endpoint `i`, extend the right pointer `j` as long as the query for `(i, j)` returns "Yes". "Close" is monotonic in `j`, so once a pair stops being close it never becomes close again; therefore `j` only moves forward across all `i`, giving O(N) total queries. The number of close pairs with left endpoint `i` is `j - i - 1`.
+
+```cpp
+int N;
+
+bool query(int i, int j) {
+    cout << "? " << i << " " << j << endl;
+    cout.flush();
+    string res;
+    cin >> res;
+    return res == "Yes";
+}
+
+void answer(int x) {
+    cout << "! " << x << endl;
+    cout.flush();
+}
+
+void solve() {
+    cin >> N;
+    int ans = 0;
+    for (int i = 1, j = 1; i <= N; ++i) {
+        j = max(j, i + 1);
+        while (j <= N && query(i, j)) {
+            j++;
+        }
+        ans += j - i - 1;
+    }
+    answer(ans);
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+## D - Placing Rooks
+
+### Solution 1: simulation, last-occurrence tracking
+
+Process the placements in order and record, for each row and column, the index of the last query to touch it (`row[r]`, `col[c]`). A rook placed by query `i` survives only if it is the last placement in both its row and its column, i.e. `row[r] <= i` and `col[c] <= i` (equivalently `row[r] == i` and `col[c] == i`). Count those surviving rooks.
+
+```cpp
+int N, M;
+vector<int> row, col;
+
+void solve() {
+    cin >> N >> M;
+    row.assign(N, -1);
+    col.assign(N, -1);
+    vector<pair<int, int>> queries;
+    for (int i = 0; i < M; ++i) {
+        int r, c;
+        cin >> r >> c;
+        --r, --c;
+        row[r] = i;
+        col[c] = i;
+        queries.emplace_back(r, c);
+    }
+    int ans = 0;
+    for (int i = 0; i < M; ++i) {
+        auto [r, c] = queries[i];
+        if (row[r] <= i && col[c] <= i) ans++;
+    }
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+## E - Range Flip
+
+### Solution 1: dynamic programming, segment/state-machine DP, knapsack on K
+
+Start from the baseline sum of all `A[i]` and choose at most `K` disjoint segments to flip, each flip adding `gain = B[i] - A[i]` per covered element. Two rolling states per count `k`: `opened[k]` is the best value while currently inside the `k`-th segment, and `closed[k]` is the best value having finished `k` segments. Each element either extends the open segment or opens a new one (`closed[k-1] + gain`); iterate `k` from high to low so each element is used once. The answer is the best `closed` state plus the baseline.
+
+```cpp
+int N, K;
+vector<int> A, B;
+
+void solve() {
+    cin >> N >> K;
+    A.resize(N), B.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i] >> B[i];
+    }
+    vector<int64> opened(K + 1, 0), closed(K + 1, 0);
+    for (int i = 0; i < N; ++i) {
+        int gain = B[i] - A[i];
+        for (int k = K; k >= 1; --k) {
+            opened[k] = max(opened[k] + gain, closed[k - 1] + gain);
+            closed[k] = max(closed[k], opened[k]);
+        }
+    }
+    int64 ans = *max_element(closed.begin(), closed.end());
+    ans += accumulate(A.begin(), A.end(), 0LL);
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+## F - Many Mod Calculation
+
+### Solution 1: priority queue, bucketed remainders, harmonic/small-to-large
+
+Maintain the multiset of running values as `(value, count)` buckets in a max-heap, seeded with `(X + 1, 1)`. For each `A[i]`, every bucket whose value exceeds `A[i]` is reduced modulo `A[i]`: a value `v` splits into `v / A[i] * cnt` copies that land exactly on `A[i]` plus, if `v % A[i] != 0`, `cnt` copies at `v % A[i]`. Buckets sharing a value are merged as they surface. Because each reduction at least halves a value, the total work is bounded harmonically. The final answer sums the surviving counts (minus the seed).
+
+```cpp
+int N;
+int64 X;
+vector<int64> A;
+
+void solve() {
+    cin >> N >> X;
+    A.assign(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    priority_queue<pair<int64, int64>> maxheap;
+    maxheap.emplace(X + 1, 1);
+    for (int64 x : A) {
+        while (!maxheap.empty() && maxheap.top().first > x) {
+            auto [val, cnt] = maxheap.top();
+            maxheap.pop();
+            while (!maxheap.empty() && maxheap.top().first == val) {
+                cnt += maxheap.top().second;
+                maxheap.pop();
+            }
+            maxheap.emplace(x, val / x * cnt);
+            if (val % x != 0) {
+                maxheap.emplace(val % x, cnt);
+            }
+        }
+    }
+    int64 ans = -1;
+    while (!maxheap.empty()) {
+        auto [val, cnt] = maxheap.top();
+        maxheap.pop();
+        ans += cnt;
+    }
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    int T;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## G - Segment Sum Constraints
+
+### Solution 1:
+
+```cpp
+
+```
+
+

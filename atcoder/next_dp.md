@@ -604,20 +604,143 @@ signed main() {
 }
 ```
 
-## 
+## J - Number and Total
 
-### Solution 1: 
+### Solution 1: dynamic programming, binary addition, carry, 2d dp
+
+The task reduces to counting sequences of nonnegative integer coefficients $B_1, \dots, B_N$ such that
+
+$$\sum_i B_i = S \qquad\text{and}\qquad \sum_i A_i B_i = T,$$
+
+modulo $998244353$. Think of each $B_i$ as a 62-bit number, and build both target totals **simultaneously, one bit at a time**, from least significant to most significant.
+
+**State.** `dp[x][y]` = number of ways consistent with every bit processed so far, where `x` is the pending *carry* for the count sum ($\sum B_i$) and `y` is the pending carry for the weighted sum ($\sum A_i B_i$). A carry is just the part of the running sum at this bit position that has not yet been "spent" on a lower output bit.
+
+**Per bit $i$, two phases:**
+
+1. **Knapsack (choose which coefficients have bit $i$ set).** Copy `dp` into `ways`, then run a 0/1 knapsack over the $N$ items. Selecting item `j` means bit $i$ of $B_j$ is `1`, which adds `1` to `x` and `A[j]` to `y`. Iterating `x` and `y` in *descending* order guarantees each item is used at most once, so the knapsack enumerates all $2^N$ subsets = all ways to pick the set of coefficients whose bit $i$ is on. After this, `ways[x][y]` = carry-in plus the contribution of the chosen bits.
+
+2. **Emit one output bit + carry.** Bit $i$ of $S$ and $T$ is now fixed, so only states whose low bits match survive: `(x & 1) == s_bit` and `(y & 1) == t_bit`. The remainder is the carry into the next bit position, so we move mass to `dp[x/2][y/2]`.
+
+**Why the bounds are small.** At any bit at most $N$ items contribute, so the carry satisfies $x \le 2N$ and $y \le 2\cdot\text{sum}$ at a fixed point — hence `MAX_X = 2*N+5` and `MAX_Y = 2*sum+5`.
+
+After all 62 bits, `dp[0][0]` is the count of coefficient sequences with **no leftover carry**, i.e. the totals came out to exactly $S$ and $T$.
 
 ```cpp
+const int MAX_BITS = 62, MOD = 998244353;
 
+int N;
+int64 S, T;
+vector<int> A;
+vector<vector<int>> dp, ndp;
+
+void solve() {
+    cin >> N >> S >> T;
+    A.resize(N);
+    int sum = 0;
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+        sum += A[i];
+    }
+    int MAX_X = 2 * N + 5, MAX_Y = 2 * sum + 5;
+    dp.assign(MAX_X, vector<int>(MAX_Y, 0));
+    ndp.assign(MAX_X, vector<int>(MAX_Y, 0));
+    dp[0][0] = 1;
+    for (int i = 0; i < MAX_BITS; ++i) {
+        vector<vector<int>> ways = dp;
+        for (int i = 0; i < N; ++i) {
+            for (int x = MAX_X - 2; x >= 0; --x) {
+                for (int y = MAX_Y - A[i] - 1; y >= 0; --y) {
+                    if (ways[x][y] == 0) continue;
+                    int nx = x + 1, ny = y + A[i];
+                    if (nx >= MAX_X || ny >= MAX_Y) continue;
+                    ways[nx][ny] = (ways[nx][ny] + ways[x][y]) % MOD;
+                }
+            }
+        }
+        ndp.assign(MAX_X, vector<int>(MAX_Y, 0));
+        int s_bit = (S >> i) & 1, t_bit = (T >> i) & 1;
+        for (int x = 0; x < MAX_X; ++x) {
+            for (int y = 0; y < MAX_Y; ++y) {
+                if (ways[x][y] == 0) continue;
+                if ((x & 1) == s_bit && (y & 1) == t_bit) {
+                    int nx = x / 2, ny = y / 2;
+                    ndp[nx][ny] = (ndp[nx][ny] + ways[x][y]) % MOD;
+                }
+            }
+        }
+        swap(dp, ndp);
+    }
+    cout << dp[0][0] << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
-## 
+## K - Addition and Subtraction
 
-### Solution 1: 
+### Solution 1: subset sum problem, bitset dp, reachability, binary grouping decomoposition, offset, intermediate absolute value
+
+Each of the $N$ numbers may be **added, subtracted, or left out**, i.e. every element gets a coefficient $d_i \in \{-1, 0, +1\}$, and we want the number of *distinct nonnegative* values of $\sum_i d_i A_i$. Because the reachable set is symmetric about $0$, this equals the number of distinct achievable absolute values.
+
+**Offset trick.** Let $c_i = d_i + 1 \in \{0, 1, 2\}$. Then
+
+$$\sum_i d_i A_i + \text{sum} = \sum_i c_i A_i \in [0,\ 2\cdot\text{sum}],$$
+
+so instead of signed sums (which are negative and awkward to index) we work with an offset value in $[0, 2\cdot\text{sum}]$, where each element is used $0$, $1$, or $2$ times.
+
+**Bounded knapsack by value.** Identical numbers are interchangeable, so group by value: a value $x$ that appears `freq[x]` times can be used a total of $0 \dots 2\cdot\text{freq}[x]$ times. `dp` is a bitset where `dp[v] = 1` means offset value `v` is reachable; `dp |= dp << weight` adds `weight` to every reachable sum at once.
+
+**Binary grouping decomposition.** Adding value $x$ up to $2\cdot\text{freq}[x]$ times naively costs $O(\text{count})$ shifts. Instead split the count into powers of two `1, 2, 4, …` (with a final partial group), and each group of `take` copies contributes `take * x` in a *single* shift. This drops the work per value to $O(\log \text{count})$ while still reaching every multiplicity in $[0, 2\cdot\text{freq}[x]]$.
+
+**Answer window.** A signed result is nonnegative, $\sum d_i A_i \ge 0$, exactly when the offset value $v \ge \text{sum}$. So the number of distinct nonnegative results is the count of reachable `v` in $[\text{sum},\ 2\cdot\text{sum}]$.
 
 ```cpp
+const int MAXN = 4e6 + 5;
+int N;
+int freq[MAXN];
 
+void solve() {
+    cin >> N;
+    int sum = 0;
+    for (int i = 0; i < N; ++i) {
+        int x;
+        cin >> x;
+        freq[x]++;
+        sum += x;
+    }
+    bitset<MAXN> dp;
+    dp[0] = 1;
+    for (int x = 0; x < MAXN; ++x) {
+        if (!freq[x]) continue;
+        int c = 2 * freq[x];
+        for (int p = 1; c > 0; p <<= 1) {
+            int take = min(p, c);
+            int weight = take * x;
+            dp |= (dp << weight);
+            c -= take;
+        }
+    }
+    int ans = 0;
+    for (int i = sum; i <= 2 * sum; ++i) {
+        ans += dp[i];
+    }
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
 ## 

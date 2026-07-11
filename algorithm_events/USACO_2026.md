@@ -818,3 +818,87 @@ signed main() {
 
 ```
 
+# USACO 2017 January Contest, Platinum
+
+## P2. Building a Tall Barn
+
+### Solution 1: continuous binary search on real values, greedy, lagrangian relaxation, quadratic
+
+This problem is a discrete resource allocation problem with **diminishing marginal returns**. If floor `i` has `c` cows, its completion time is `a_i / c`. Adding one more cow changes the time to `a_i / (c + 1)`, so the marginal benefit of that extra cow is:
+
+```text
+a_i / c - a_i / (c + 1) = a_i / (c(c + 1))
+```
+
+This benefit decreases as `c` increases, which gives each floor a decreasing sequence of possible cow-placement values. The optimal strategy can be viewed as choosing the best `K - N` extra cow placements across all floors, since each floor must already receive one cow.
+
+The key algorithmic technique is **binary search on the marginal benefit threshold**. For a guessed threshold `mid`, we compute how many extra cows each floor would receive while the marginal benefit remains at least `mid`. This count is monotonic: a smaller threshold allows more cows, while a larger threshold allows fewer cows. That monotonicity lets us binary search over real values.
+
+To count the number of qualifying extra cows for one floor, solve:
+
+```text
+a_i / (c(c + 1)) >= mid
+```
+
+which becomes:
+
+```text
+c <= (sqrt(1 + 4a_i / mid) - 1) / 2
+```
+
+So each binary-search step can count the number of cows in `O(N)`. After finding the approximate threshold, we reconstruct the cow allocation, compute the total time, and apply a small correction for any extra cows caused by threshold rounding. The final answer is rounded to the nearest integer as required.
+
+
+```cpp
+const long double EPS = 1e-9;
+int N;
+int64 K;
+vector<int64> A;
+
+// Lagrangian relaxation (Alien's trick), min form, continuous lambda.
+// Per item, minimize A[i]/c + lambda*c over integer c >= 1; items are independent.
+// Optimal total workers c = floor((sqrt(1 + 4x/lambda) - 1)/2) + 1.
+// cnt(lambda) is non-increasing (bigger penalty -> fewer workers).
+pair<long double, int64> solve_penalty(long double lambda) {
+    long double cost = 0;
+    int64 cnt = 0;
+    for (int64 x : A) {
+        int64 c = (int64)((sqrtl(1 + 4.0L * x / lambda) - 1) / 2) + 1; // >= 1
+        cost += (long double)x / c + lambda * c; // penalized cost
+        cnt += c;
+    }
+    return {cost, cnt};
+}
+
+void solve() {
+    cin >> N >> K;
+    A.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    // cnt(lambda) non-increasing; find the lambda whose count lands on K.
+    long double lo = EPS, hi = *max_element(A.begin(), A.end());
+    while (hi - lo > EPS) {
+        long double mid = lo + (hi - lo) / 2;
+        auto [cost, cnt] = solve_penalty(mid);
+        if (cnt > K) {
+            lo = mid; // too many workers -> raise the penalty
+        } else {
+            hi = mid;
+        }
+    }
+    auto [cost, cnt] = solve_penalty(lo);
+    long double ans = cost - lo * K; // ADDED lambda in DP -> SUBTRACT lambda*K back
+    cout << llround(ans) << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    freopen("tallbarn.in", "r", stdin);
+    freopen("tallbarn.out", "w", stdout);
+    solve();
+    return 0;
+}
+```

@@ -233,3 +233,417 @@ public:
     }
 };
 ```
+
+# Leetcode Biweekly Contest 170
+
+## Q1. Unique Middle Element
+
+### Solution 1: 
+
+```cpp
+class Solution {
+public:
+    bool isMiddleElementUnique(vector<int>& nums) {
+        int N = nums.size();
+        for (int i = 0; i < N; ++i) {
+            if (i == N / 2) continue;
+            if (nums[i] == nums[N / 2]) return false;
+        }
+        return true;
+    }
+};
+```
+
+## Q2. Maximum Valid Pair Sum
+
+### Solution 1: 
+
+```cpp
+class Solution {
+public:
+    int maxValidPairSum(vector<int>& nums, int k) {
+        int N = nums.size(), pmax = 0, ans = 0;
+        for (int i = 0; i < N; ++i) {
+            if (i >= k) {
+                pmax = max(pmax, nums[i - k]);
+                ans = max(ans, pmax + nums[i]);
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q3. Minimum Operations to Transform Binary String
+
+### Solution 1: 
+
+```cpp
+class Solution {
+public:
+    int minOperations(string s1, string s2) {
+        int ans = 0, N = s1.size();
+        for (int i = 1; i < N; ++i) {
+            if (s1[i - 1] == '1' && s1[i] == '1' && s2[i - 1] == '0' && s2[i] == '0') {
+                ans++;
+                s1[i - 1] = '0';
+                s1[i] = '0';
+            }
+        }
+        for (int i = 1; i < N; ++i) {
+            if (s2[i - 1] == '0' && s2[i] == '0' && (s1[i - 1] == '1' || s1[i] == '1')) {
+                ans += 2;
+                s1[i - 1] = '0';
+                s1[i] = '0';
+            }
+        }
+        for (int i = 0; i < N; ++i) {
+            if (i > 0 && s1[i - 1] == '1' && s1[i] == '1' && s2[i] == '0') {
+                s1[i - 1] = '0';
+                s1[i] = '0';
+                ans++;
+            } else if (i + 1 < N && s1[i + 1] == '1' && s1[i] == '1' && s2[i] == '0') {
+                s1[i + 1] = '0';
+                s1[i] = '0';
+                ans++;
+            } else if (i > 0 && s1[i - 1] == '0' && s1[i] == '1' && s2[i] == '0') {
+                s1[i] = '0';
+                ans += 2;
+            } else if (i + 1 < N && s1[i + 1] == '0' && s1[i] == '1' && s2[i] == '0') {
+                s1[i] = '0';
+                ans += 2;
+            }
+        }
+        
+        for (int i = 0; i < N; ++i) {
+            if (s1[i] == '0' && s2[i] == '1') {
+                ans++;
+                s1[i] = '1';
+            }
+        }
+        return s1 == s2 ? ans : -1;
+    }
+};
+```
+
+## Q4. Count Distinct Ways to Form Target from Two Strings
+
+### Solution 1: 
+
+```cpp
+const int MOD = 1e9 + 7;
+class Solution {
+public:
+    int interleaveCharacters(string word1, string word2, string target) {
+        int N = word1.size(), M = word2.size(), K = target.size();
+        vector<vector<int>> dp(N + 1, vector<int>(M + 1, 0)), ndp(N + 1, vector<int>(M + 1, 0));
+        dp[0][0] = 1;
+        for (const char ch : target) {
+            ndp.assign(N + 1, vector<int>(M + 1, 0));
+            for (int i = 0; i <= N; ++i) {
+                int cnt = 0;
+                for (int j = 1; j <= M; ++j) {
+                    cnt = (cnt + dp[i][j - 1]) % MOD;
+                    if (word2[j - 1] == ch) {
+                        ndp[i][j] = (ndp[i][j] + cnt) % MOD;
+                    }
+                }
+            }
+            for (int j = 0; j <= M; ++j) {
+                int cnt = 0;
+                for (int i = 1; i <= N; ++i) {
+                    cnt = (cnt + dp[i - 1][j]) % MOD;
+                    if (word1[i - 1] == ch) {
+                        ndp[i][j] = (ndp[i][j] + cnt) % MOD;
+                    }
+                }
+            }
+            swap(dp, ndp);
+        }
+        int ans = 0;
+        for (int i = 1; i <= N; ++i) {
+            for (int j = 1; j <= M; ++j) {
+                ans = (ans + dp[i][j]) % MOD;
+            }
+        }
+        return ans;
+    }
+};
+```
+
+# Leetcode Weekly Contest 509
+
+## Q2. Subsequence After One Replacement
+
+### Solution 1: greedy, prefix, suffix matching
+
+```cpp
+class Solution {
+public:
+    bool canMakeSubsequence(string s, string t) {
+        int N = s.size(), M = t.size();
+        // greedy from the front
+        vector<int> pref(M, 0), suf(M, 0);
+        vector<bool> prefTaken(M, false), sufTaken(M, false);
+        for (int i = 0, j = 0; i < M; ++i) {
+            if (i > 0) pref[i] = pref[i - 1];
+            if (j < N && t[i] == s[j]) {
+                pref[i] = ++j;
+                prefTaken[i] = true;
+            }
+        }
+        for (int i = M - 1, j = N - 1; i >= 0; --i) {
+            if (i + 1 < M) suf[i] = suf[i + 1];
+            if (j >= 0 && t[i] == s[j]) {
+                suf[i] = N - j--;
+                sufTaken[i] = true;
+            }
+        }
+        
+        for (int i = 0; i < M; ++i) {
+            if (pref[i] == N) return true;
+            if (prefTaken[i] && sufTaken[i]) continue;
+            if (pref[i] + suf[i] == N) return true;
+            if (pref[i] + suf[i] == N - 1 && !prefTaken[i] && !sufTaken[i]) return true;
+        }
+        return false;
+    }
+};
+```
+
+## Q3. Divisible Game
+
+### Solution 1: kadane's algorithm, enumerate over divisors
+
+```cpp
+using int64 = long long;
+const int64 INF = numeric_limits<int64>::max();
+const int MOD = 1e9 + 7;
+class Solution {
+private:
+    int64 kadane(const vector<int>& nums, int k) {
+        int64 ans = -INF, cur = 0;
+        for (int x : nums) {
+            int val = x % k == 0 ? x : -x;
+            cur = max<int64>(cur + val, val);
+            ans = max(ans, cur);
+        }
+        return ans;
+    }
+public:
+    int divisibleGame(vector<int>& nums) {
+        int N = nums.size();
+        set<int> candidates;
+        candidates.emplace(2);
+        for (int x : nums) {
+            for (int i = 1; i * i <= x; ++i) {
+                if (x % i) continue;
+                candidates.emplace(i);
+                candidates.emplace(x / i);
+            }
+        }
+        candidates.erase(1);
+        int64 best = -INF, bestK = -1;
+        for (int k : candidates) {
+            int64 sum = kadane(nums, k);
+            if (sum > best) {
+                best = sum;
+                bestK = k;
+            }
+        }
+        if (best < 0) best += MOD;
+        best %= MOD;
+        int64 ans = best * bestK % MOD;
+        return ans;
+    }
+};
+```
+
+## Q4. Palindromic Subarray Sum
+
+### Solution 1: prefix sum, manacher's algorithm
+
+```cpp
+using int64 = long long;
+const int SEP   = -2;      // separator between elements  (the "#")
+const int LEFT  = -1;  // left boundary guard         (the "$")
+const int RIGHT =  0;  // right boundary guard        (the "^")
+class Solution {
+private:
+    vector<int> manacher_odd(vector<int> s) {
+        int N = s.size();
+        s.insert(s.begin(), LEFT);
+        s.push_back(RIGHT);
+        vector<int> P(N + 2, 0);
+        int l = 1, r = 1;
+        for (int i = 1; i <= N; i++) {
+            P[i] = max(0, min(r - i, P[l + (r - i)]));
+            while (s[i - P[i]] == s[i + P[i]]) {
+                P[i]++;
+            }
+            if (i + P[i] > r) {
+                l = i - P[i];
+                r = i + P[i];
+            }
+        }
+        return vector<int>(P.begin() + 1, P.end() - 1);
+    }
+    vector<int> manacher(const vector<int>& s) {
+        vector<int> t;
+        t.push_back(SEP);
+        for (int x : s) {
+            t.push_back(x);
+            t.push_back(SEP);
+        }
+        return manacher_odd(t);
+    }
+    int64 rangeSum(const vector<int64> &psum, int l, int r) {
+        if (l > r) return 0;
+        int64 ans = psum[r];
+        if (l > 0) ans -= psum[l - 1];
+        return ans;
+    }
+public:
+    int64 getSum(vector<int>& nums) {
+        int N = nums.size();
+        vector<int> arr = manacher(nums);
+        int M = arr.size();
+        vector<int64> psum(M, 0);
+        for (int i = 1; i < M; ++i) {
+            psum[i] = psum[i - 1];
+            if (i & 1) {
+                psum[i] += nums[i / 2];
+            }
+        }
+        int64 ans = 0;
+        for (int i = 0; i < M; ++i) {
+            int64 cand = rangeSum(psum, i - arr[i] + 1, i + arr[i] - 1);
+            ans = max(ans, cand);
+        }
+        return ans;
+    }
+};
+```
+
+# Leetcode Weekly Contest 477
+
+## Q2. Find Maximum Balanced XOR Subarray Length
+
+### Solution 1: prefix xor, prefix balance, hashmap of states
+
+Track two running quantities as prefixes: the XOR of all elements (`pxor`) and a balance counter that adds 1 for even numbers and subtracts 1 for odd numbers (`bal`). A subarray `(l, r]` is balanced exactly when both prefixes match at index `l` and `r`, so the state `(pxor, bal)` is identical at both endpoints. Store the earliest index at which each state first appears; whenever a state repeats, the distance to its first occurrence is a candidate answer, so keeping only the earliest index maximizes each subarray length.
+
+```cpp
+class Solution {
+public:
+    int maxBalancedSubarray(vector<int>& nums) {
+        int N = nums.size(), pxor = 0, bal = 0;
+        map<pair<int, int>, int> seen;
+        seen[{pxor, bal}] = -1;
+        int ans = 0;
+        for (int i = 0; i < N; ++i) {
+            if (nums[i] % 2 == 0) bal++;
+            else bal--;
+            pxor ^= nums[i];
+            pair<int, int> state = {pxor, bal};
+            if (seen.find(state) != seen.end()) {
+                ans = max(ans, i - seen[state]);
+            } else {
+                seen[state] = i;
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q3. Concatenate Non-Zero Digits and Multiply by Sum II
+
+### Solution 1: prefix sum, base-10 prefix (rolling number), powers of 10, modular arithmetic
+
+Each query needs two things over `s[l..r]`: the digit sum, and the number formed by concatenating the non-zero digits. The digit sum comes from a plain prefix sum `psum`. For the concatenation, build a prefix `pref` where `pref[k]` is the number formed by the first `k` non-zero digits (mod p), plus `cnt` counting non-zero digits and `pow10` for powers of ten. The concatenated value of a range's non-zero digits is `pref[y] - pref[x] * 10^(y-x)`, where `x = cnt[l]` and `y = cnt[r+1]` — i.e. strip the leading prefix by shifting it left past the range. Multiply that by the digit sum, all under the modulus.
+
+```cpp
+using int64 = long long;
+const int MOD = 1e9 + 7;
+class Solution {
+public:
+    vector<int> sumAndMultiply(string s, vector<vector<int>>& queries) {
+        int N = s.size(), M = queries.size();
+        vector<int> ans(M);
+        vector<int> psum(N + 1, 0), cnt(N + 1, 0), pow10(N + 1, 1);
+        vector<int64> pref = {0};
+        for (int i = 0; i < N; ++i) {
+            psum[i + 1] = s[i] - '0' + psum[i];
+            cnt[i + 1] = cnt[i] + (s[i] != '0');
+            pow10[i + 1] = (1LL * pow10[i] * 10) % MOD;
+            if (s[i] != '0') {
+                pref.emplace_back((pref.back() * 10 + s[i] - '0') % MOD);
+            }
+        }
+        for (int i = 0; i < M; ++i) {
+            int l = queries[i][0], r = queries[i][1];
+            int sum = psum[r + 1] - psum[l];
+            int x = cnt[l], y = cnt[r + 1];
+            int len = y - x;
+            int64 res = pref[y] - pref[x] * pow10[len] % MOD;
+            if (res < 0) res += MOD;
+            res *= sum;
+            res %= MOD;
+            ans[i] = res;
+        }
+        return ans;
+    }
+};
+```
+
+## Q4. Number of Effective Subsequences
+
+### Solution 1: SOS dp (sum over subsets), inclusion-exclusion over submasks, bitmask, powers of two
+
+Count subsequences by treating values as bitmasks and letting `endMask` be the OR of all elements. `dp[mask]` starts as the frequency of each value, then a standard SOS (sum-over-subsets) DP transforms it so `dp[mask]` becomes the count of elements whose bits are a subset of `mask`. To count subsequences that OR to exactly `endMask`, apply inclusion-exclusion over every submask of `endMask`: any subset of the `dp[submask]` elements can be chosen (`2^dp[submask]` ways), signed by the parity of how many bits are missing from `endMask`. This gives the number of subsequences that do **not** reach the full OR, and subtracting from the total `2^N` yields the effective count.
+
+```cpp
+const int MOD = 1e9 + 7, LOG = 20;
+class Solution {
+public:
+    int countEffective(vector<int>& nums) {
+        int N = nums.size();
+        int endMask = 0;
+        for (int x : nums) {
+            endMask |= x;
+        }
+        vector<int> pow2(N + 1, 1);
+        for (int i = 1; i <= N; ++i) {
+            pow2[i] = 1LL * pow2[i - 1] * 2 % MOD;
+        }
+        vector<int> dp(endMask + 1, 0);
+        for (int x : nums) {
+            dp[x]++;
+        }
+        for (int i = 0; i < LOG; ++i) { // iterate over bits
+            for (int mask = 0; mask <= endMask; ++mask) { // iterate over all masks
+                if ((mask >> i) & 1) dp[mask] += dp[mask ^ (1 << i)]; // subset
+            }
+        }
+        int ans = 0;
+        int num_bits = __builtin_popcount(endMask);
+        for (int submask = endMask; submask >= 0; submask = (submask - 1) & endMask) {
+            int submask_bits = __builtin_popcount(submask);
+            int sz = num_bits - submask_bits;
+            int cand = pow2[dp[submask]];
+            if (sz & 1) {
+                ans -= cand;
+                if (ans < 0) ans += MOD;
+            } else {
+                ans += cand;
+                ans %= MOD;
+            }
+            if (submask == 0) break;
+        }
+        ans = pow2[N] - ans;
+        if (ans < 0) ans += MOD;
+        return ans;
+    }
+};
+```
