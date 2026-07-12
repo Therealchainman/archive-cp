@@ -1840,7 +1840,89 @@ signed main() {
 ### Solution 1:
 
 ```cpp
+void solve() {
+    int n, q;
+    cin >> n >> q;
 
+    vector<pair<int, int>> movies(n);
+    for (auto &[start, finish] : movies) {
+        cin >> start >> finish;
+    }
+
+    sort(movies.begin(), movies.end());
+
+    vector<int> starts(n);
+    for (int i = 0; i < n; ++i) {
+        starts[i] = movies[i].first;
+    }
+
+    // best[i] is the movie with the earliest ending time among i..n-1.
+    vector<int> best(n);
+    best[n - 1] = n - 1;
+    for (int i = n - 2; i >= 0; --i) {
+        best[i] = (movies[i].second <= movies[best[i + 1]].second
+                       ? i
+                       : best[i + 1]);
+    }
+
+    constexpr int LOG = 20; // 2^18 > 2 * 10^5
+    vector<array<int, LOG>> jump(n);
+    for (auto &row : jump) {
+        row.fill(-1);
+    }
+
+    // jump[i][k] is the movie reached after watching 2^k more movies
+    // after movie i, always following the earliest-finishing choice.
+    for (int i = 0; i < n; ++i) {
+        int pos = lower_bound(starts.begin(), starts.end(), movies[i].second)
+                  - starts.begin();
+        if (pos < n) {
+            jump[i][0] = best[pos];
+        }
+    }
+
+    for (int k = 1; k < LOG; ++k) {
+        for (int i = 0; i < n; ++i) {
+            int middle = jump[i][k - 1];
+            if (middle != -1) {
+                jump[i][k] = jump[middle][k - 1];
+            }
+        }
+    }
+
+    while (q--) {
+        int arrival, leaving;
+        cin >> arrival >> leaving;
+
+        int pos = lower_bound(starts.begin(), starts.end(), arrival)
+                  - starts.begin();
+        if (pos == n || movies[best[pos]].second > leaving) {
+            cout << 0 << endl;
+            continue;
+        }
+
+        int current = best[pos];
+        int answer = 1;
+
+        for (int k = LOG - 1; k >= 0; --k) {
+            int next = jump[current][k];
+            if (next != -1 && movies[next].second <= leaving) {
+                answer += 1 << k;
+                current = next;
+            }
+        }
+
+        cout << answer << endl;
+    }
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
 ##
