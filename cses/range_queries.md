@@ -1835,7 +1835,7 @@ signed main() {
 }
 ```
 
-##
+## Movie Festival Queries
 
 ### Solution 1:
 

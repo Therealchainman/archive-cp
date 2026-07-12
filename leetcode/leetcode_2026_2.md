@@ -647,3 +647,126 @@ public:
     }
 };
 ```
+
+# Leetcode Weekly Contest 510
+
+## Q2. Minimum Total Cost to Process All Elements
+
+### Solution 1: math, triangular numbers, modular arithmetic
+
+The answer depends only on the total sum of `nums`. Costs accumulate like a staircase: as the running total climbs, every time it crosses another multiple of `k` the per-step cost goes up by one, so the number of completed "levels" is `need = floor((total - 1) / k)` and the total cost is the sum `1 + 2 + ... + need`, i.e. the triangular number `need*(need+1)/2`, taken mod `1e9 + 7`.
+
+```cpp
+using int64 = long long;
+const int MOD = 1e9 + 7;
+class Solution {
+private:
+    int64 calc(int64 n) {
+        return n * (n + 1) / 2;
+    }
+public:
+    int minimumCost(vector<int>& nums, int k) {
+        int64 total = accumulate(nums.begin(), nums.end(), 0LL);
+        int64 need = (total - 1) / k;
+        need %= MOD;
+        int64 cost = calc(need);
+        return cost % MOD;
+    }
+};
+```
+
+## Q3. Create Grid With Exactly K Paths I
+
+### Solution 1: backtracking, DFS, path-counting dynamic programming, constructive
+
+Only the top-left `min(4, R) x min(4, C)` block needs to be shaped; everything outside it is forced to `#` except the block's last row and last column, which are opened as a straight corridor to funnel every path down to the bottom-right corner. Because a single corridor admits exactly one way through, extending it does not multiply the path count, so the number of paths reaching the corner is preserved. Inside the small block (at most 16 cells) we brute-force each cell in row-major order, trying open (`.`) then blocked (`#`) and maintaining the standard path-count DP `dp[r][c] = dp[r-1][c] + dp[r][c-1]`. The source and target corners are always kept open, and once the DP at the block's corner equals `k` we have a valid grid.
+
+```cpp
+class Solution {
+private:
+    vector<string> grid;
+    vector<vector<int>> dp;
+    int R, C, row, col;
+    bool check(int r, int c) {
+        return (r == 0 && c == 0) || (r == row - 1 && c == col - 1);
+    }
+    bool dfs(int r, int c, int k) {
+        if (r == row) {
+            return dp[row - 1][col - 1] == k;
+        }
+        int next_r = r, next_c = c;
+        if (next_c + 1 < col) {
+            next_c++;
+        } else {
+            next_c = 0;
+            next_r++;
+        }
+        // set to '.'
+        grid[r][c] = '.';
+        if (r == 0 && c == 0) {
+            dp[r][c] = 1;
+        } else {
+            if (r > 0) dp[r][c] += dp[r - 1][c];
+            if (c > 0) dp[r][c] += dp[r][c - 1];
+        }
+        if (dfs(next_r, next_c, k)) return true;
+        // set to '#'
+        if (!check(r, c)) {
+            grid[r][c] = '#';
+            dp[r][c] = 0;
+            if (dfs(next_r, next_c, k)) return true;
+        }
+        grid[r][c] = '#';
+        dp[r][c] = 0;
+        return false;
+    }
+public:
+    vector<string> createGrid(int m, int n, int k) {
+        R = m, C = n;
+        row = min(4, R), col = min(4, C);
+        grid.assign(R, string(C, '#'));
+        dp.assign(row, vector<int>(col, 0));
+        if (!dfs(0, 0, k)) {
+            return {};
+        }
+        for (int i = col- 1; i < C; ++i) {
+            grid[row - 1][i] = '.';
+        }
+        for (int i = row - 1; i < R; ++i) {
+            grid[i][C - 1] = '.';
+        }
+        return grid;
+    }
+};
+```
+
+## Q4. Maximum Consistent Columns in a Grid
+
+### Solution 1: dynamic programming, longest increasing subsequence pattern
+
+Treat each column as a node; an earlier column `c1` can extend to a later column `c2` when they are *consistent* — every row's absolute difference `|grid[r][c2] - grid[r][c1]|` is within `limit`. This is a longest-chain DP over columns in index order, analogous to longest increasing subsequence: `dp[c2]` is the length of the longest consistent chain ending at column `c2`, taken as `dp[c1] + 1` over every earlier compatible column `c1`. Each compatibility check scans all `R` rows, giving `O(C^2 R)` overall, and the answer is the maximum entry of `dp`.
+
+```cpp
+class Solution {
+public:
+    int maxConsistentColumns(vector<vector<int>>& grid, int limit) {
+        int R = grid.size(), C = grid[0].size();
+        vector<int> dp(C, 1);
+        for (int c2 = 1; c2 < C; ++c2) {
+            for (int c1 = 0; c1 < c2; ++c1) {
+                bool compatible = true;
+                for (int r = 0; r < R; ++r) {
+                    if (abs(grid[r][c2] - grid[r][c1]) > limit) {
+                        compatible = false;
+                        break;
+                    }
+                }
+                if (compatible) {
+                    dp[c2] = max(dp[c2], dp[c1] + 1);
+                }
+            }
+        }
+        return *max_element(dp.begin(), dp.end());
+    }
+};
+```

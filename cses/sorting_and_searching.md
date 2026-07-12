@@ -40,6 +40,53 @@
 ### Solution 1:
 
 ```cpp
+void solve() {
+    int n;
+    cin >> n;
+
+    vector<pair<int, int>> movies(n);
+    vector<int> coords;
+    coords.reserve(2 * n);
+
+    for (int i = 0; i < n; i++) {
+        int a, b;
+        cin >> a >> b;
+        movies[i] = {a, b};
+        coords.emplace_back(a);
+        coords.emplace_back(b);
+    }
+
+    sort(coords.begin(), coords.end());
+    coords.erase(unique(coords.begin(), coords.end()), coords.end());
+    sort(movies.begin(), movies.end());
+    int m = coords.size();
+    vector<vector<int>> ending_at(m);
+    for (auto [a, b] : movies) {
+        int s = lower_bound(coords.begin(), coords.end(), a) - coords.begin();
+        int e = lower_bound(coords.begin(), coords.end(), b) - coords.begin();
+        ending_at[e].emplace_back(s);
+    }
+
+    vector<int> dp(m, 0);
+    for (int i = 0; i < m; i++) {
+        if (i > 0) {
+            dp[i] = max(dp[i], dp[i - 1]);
+        }
+        for (int s : ending_at[i]) {
+            dp[i] = max(dp[i], dp[s] + 1);
+        }
+    }
+
+    cout << dp[m - 1] << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
 ## Sum of Two Values
@@ -281,6 +328,39 @@ signed main() {
 ### Solution 1:
 
 ```cpp
+int N, K;
+vector<pair<int, int>> movies;
+
+void solve() {
+    cin >> N >> K;
+    movies.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> movies[i].second >> movies[i].first;
+    }
+    sort(movies.begin(), movies.end());
+    multiset<int> available;
+    for (int i = 0; i < K; ++i) {
+        available.emplace(0);
+    }
+    int ans = 0;
+    for (const auto &[finish, start] : movies) {
+        auto it = available.upper_bound(start);
+        if (it == available.begin()) continue;
+        --it;
+        available.erase(it);
+        available.emplace(finish);
+        ++ans;
+    }
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
 ## Maximum Subarray Sum II

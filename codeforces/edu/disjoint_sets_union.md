@@ -6,6 +6,10 @@
 
 ### Solution 1: union find
 
+**Category:** Basic DSU (union by size + path compression)
+
+The canonical union-find template. Supports two operations online: `union u v` merges the components of `u` and `v`, and any other query asks whether two nodes are connected (`same`). Union by size keeps trees shallow and path compression flattens them during `find`, giving near-constant amortized time per operation.
+
 ```cpp
 struct UnionFind {
     vector<int> parents, size;
@@ -72,6 +76,10 @@ signed main() {
 ## Disjoint Sets Union 2
 
 ### Solution 1: union find, calculate min, max in disjoint sets
+
+**Category:** DSU with aggregated component data (min / max / size)
+
+Augments the root of each component with the minimum index, maximum index, and size of the set. These aggregates are merged in `unite` (take `min`/`max`, sum sizes), so a `get` query on any node resolves to its root and reports the smallest element, largest element, and size of its component in O(α).
 
 ```cpp
 struct UnionFind {
@@ -146,6 +154,10 @@ signed main() {
 ## Experience
 
 ### Solution 1: union find, prefix sum, order
+
+**Category:** DSU without path compression + per-node prefix sums (time-versioned aggregation)
+
+Path compression is intentionally removed so the parent tree preserves the history of when each link was created. Each root keeps a prefix-sum array of `add` values keyed by query index (`order`), and each edge records the query index at which it was formed (`linkIndex`). A `valuation` query walks a node up to the root, and at every ancestor only sums the contributions that were added *after* the edge into that ancestor existed (via `upper_bound` on `order`), correctly attributing values that accumulated on a component before this node joined it.
 
 I need to remove path compression from dsu.
 
@@ -246,7 +258,11 @@ signed main() {
 
 ## Cutting a Graph
 
-### Solution 1: union find, offline query, reverse, 
+### Solution 1: union find, offline query, reverse
+
+**Category:** Offline DSU — process deletions in reverse as additions
+
+DSU cannot delete edges, so the queries are read fully, then processed backwards. Cutting an edge going forward becomes adding it going backward, turning edge removals into `unite` operations. Connectivity answers are collected in reverse order and flipped back at the end. This "offline + reverse time" trick is the standard way to handle connectivity under edge deletions.
 
 ```cpp
 struct UnionFind {
@@ -328,6 +344,10 @@ signed main() {
 ## Monkeys
 
 ### Solution 1: union find, disjoint sets, offline query, reverse, small to large merging
+
+**Category:** Offline reverse DSU + explicit component member lists (small-to-large)
+
+Extends the reverse-time technique by materializing the actual set of members in each component (`components[root]`). Merging appends the smaller list into the larger (small-to-large), keeping the total merge work bounded by O(n log n). Processing events backwards, whenever a component becomes connected to the "root" component (node 0) it stamps every one of its members with the answer time. Explicit member lists let it assign a per-node answer at the moment of connection.
 
 ```cpp
 struct UnionFind {
@@ -434,7 +454,11 @@ signed main() {
 
 ## A. People are leaving
 
-### Solution 1: 
+### Solution 1: DSU with "max element in component" + next-pointer trick
+
+**Category:** DSU as a "next alive element" structure (max augmentation)
+
+People leave a queue and each query asks for the next remaining person at or after a position. When person `x` leaves, `x` is united with `x + 1`, so `find(x)` always points into a component whose maximum (`mx`) is the nearest still-present person. A boolean `last` handles the edge case where the final person has also left (answer `-1`). This is the classic "union to the neighbor on removal" pattern for next-available lookups.
 
 ```cpp
 int N, M;
@@ -510,7 +534,11 @@ signed main() {
 
 ## B. Parking
 
-### Solution 1: 
+### Solution 1: DSU next-free-slot allocation with wraparound
+
+**Category:** DSU as a "next free slot" allocator (max augmentation + circular fallback)
+
+Each car prefers slot `x`; `find(x)`'s component max gives the next free slot at or after `x`. If that overflows past the last slot (`== N`), it wraps to slot 0 and takes its component's next free slot instead. After a slot `j` is taken it is united with `j + 1` so future lookups skip it. Same "union occupied slot to its successor" idea as problem A, extended with circular wraparound.
 
 ```cpp
 int N;
@@ -580,7 +608,11 @@ signed main() {
 
 ## C. Restructuring Company
 
-### Solution 1: 
+### Solution 1: two DSUs — connectivity + a "next unmerged index" DSU for range union
+
+**Category:** DSU + range-union amortization (auxiliary "next index" DSU)
+
+Type 1 unites two people. Type 2 must unite an entire contiguous range `[x, y]`, which would be too slow done pairwise across many queries. A second DSU (`dsu1`) acts as a pointer structure that skips over already-merged indices: each step jumps to the next not-yet-merged index via its component max, unites it, and advances. Because every index is absorbed into the range at most once overall, all type-2 operations together cost near-linear time. Type 3 is a plain connectivity check on `dsu`.
 
 ```cpp
 int N, Q;
@@ -657,7 +689,11 @@ signed main() {
 
 ## D. Bosses
 
-### Solution 1: 
+### Solution 1: weighted DSU tracking distance-to-root
+
+**Category:** Weighted / distance DSU (path-relative potential)
+
+Each link "u reports to v" attaches `u`'s root under `v`'s root with an edge weight of 1, and `dist[i]` stores the accumulated distance from `i` up to the current root. During `find`, path compression rewrites the parent while adding the parent's distance into the child's, so distances stay correct after flattening. A query returns `dist[u]` (after a `find` to refresh it) — the chain length from `u` to the top boss.
 
 ```cpp
 struct UnionFind {
@@ -726,7 +762,11 @@ signed main() {
 
 ## E. Spanning Tree
 
-### Solution 1: 
+### Solution 1: Kruskal's minimum spanning tree
+
+**Category:** Kruskal MST (sort edges + DSU)
+
+Standard Kruskal: sort edges by weight ascending, then scan them adding an edge only if its endpoints are in different components (`!same`), accumulating the total weight. DSU provides the cycle check. Produces the minimum spanning tree weight.
 
 ```cpp
 struct UnionFind {
@@ -794,7 +834,11 @@ signed main() {
 
 ## F. Dense Spanning Tree
 
-### Solution 1: 
+### Solution 1: minimize spanning-tree weight range over a sliding window of sorted edges
+
+**Category:** Minimum-range spanning tree (two-pointer over sorted edges + DSU)
+
+To minimize `max_weight − min_weight` of a spanning tree, edges are sorted and every edge is tried as the minimum-weight edge `i`. From each start `i` a fresh DSU adds edges in increasing order until `N − 1` of them connect the graph; the first edge that completes the tree fixes the max, so the candidate range is `w − edges[i].weight`. The overall answer is the smallest such range. It's Kruskal restarted from each window start to find the tightest weight band that still spans.
 
 ```cpp
 struct UnionFind {
@@ -877,7 +921,11 @@ signed main() {
 
 ## G. No Refuel
 
-### Solution 1: 
+### Solution 1: minimum bottleneck spanning tree (max edge on the MST)
+
+**Category:** Minimum bottleneck spanning tree (Kruskal, report last added edge)
+
+Run Kruskal by increasing weight; the maximum edge weight actually used to connect the whole graph is the bottleneck — the minimum possible value of the largest edge in any spanning tree. Since edges are added in sorted order, the last edge that performs a merge holds this value, so `ans` is simply overwritten with each merging edge's weight.
 
 ```cpp
 struct UnionFind {
@@ -945,7 +993,11 @@ signed main() {
 
 ## H. Oil Business
 
-### Solution 1: 
+### Solution 1: maximum spanning tree, then buy the cheapest non-tree edges within budget
+
+**Category:** Maximum spanning tree + greedy selection of redundant edges
+
+Edges are sorted by weight descending and a maximum spanning tree is built; any edge that would form a cycle (`same`) is redundant and set aside in `arr`. Those redundant edges are the ones that can be "sold/kept" freely, and taking them from cheapest upward while the running cost stays within budget `S` maximizes how many are selected. Outputs the count and 1-indexed original indices of the chosen edges.
 
 ```cpp
 struct UnionFind
@@ -1038,18 +1090,172 @@ signed main()
 }
 ```
 
-##
+## I. Bipartite Graph
 
-### Solution 1: 
+### Solution 1: parity dsu, xor potential
+
+**Category:** Parity / bipartite DSU (XOR potential to root)
+
+only thing that matters is is it the same color or different color. 
+DSU stores each vertex's color relative to its component root. 
+
+parity[v] = parity from v to its current DSU root.
+find(v) = computes and returns parity from v all the way to the component root.
+
+`unite` connects two vertices with opposite colors, adjusting the merged root's parity by `parity_u ^ parity_v ^ 1`. A same-color query compares the two vertices' parities; equal parity means the same color. Queries are online — an accepted "YES" bumps a `shift` that is XOR/mod-encoded into subsequent query vertices, forcing the solution to answer without lookahead.
 
 ```cpp
+int N, M;
 
+struct UnionFind {
+    vector<int> parent, size, parity;
+    UnionFind(int n) {
+        parent.resize(n);
+        iota(parent.begin(),parent.end(),0);
+        size.assign(n,1);
+        parity.assign(n, 0);
+    }
+
+    pair<int, int> find(int i) {
+        if (i == parent[i]) {
+            return {i, 0};
+        }
+        auto [p, x] = find(parent[i]);
+        parent[i] = p;
+        parity[i] ^= x;
+        return {parent[i], parity[i]};
+    }
+
+    void unite(int i, int j) {
+        int parity_u, parity_v;
+        tie(i, parity_u) = find(i);
+        tie(j, parity_v) = find(j);
+        if (i != j) {
+            if (size[j] > size[i]) {
+                swap(i, j);
+            }
+            size[i] += size[j];
+            parent[j] = i;
+            parity[j] ^= parity_u ^ parity_v ^ 1;
+        }
+    }
+
+    bool same(int i, int j) {
+        return find(i).first == find(j).first;
+    }
+};
+
+void solve() {
+    cin >> N >> M;
+    UnionFind dsu(N);
+    int shift = 0;
+    for (int i = 0; i < M; ++i) {
+        int t, a, b;
+        cin >> t >> a >> b;
+        int u = (a + shift) % N;
+        int v = (b + shift) % N;
+        if (t == 0) {
+            dsu.unite(u, v);
+        } else {
+            auto [pu, parity_u] = dsu.find(u);
+            auto [pv, parity_v] = dsu.find(v);
+            assert(pu == pv);
+            int ans = parity_u ^ parity_v;
+            if (ans == 0) {
+                cout << "YES" << endl;
+                shift = (shift + 1) % N;
+            } else {
+                cout << "NO" << endl;
+            }
+        }
+    }
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
-##
+## J. First Non Bipartite Edge
 
-### Solution 1: 
+### Solution 1: parity dsu, bipartie graph
+
+**Category:** Parity / bipartite DSU (first edge that breaks 2-colorability)
+
+It has to be 2-colorable, which we can check with parity dsu. If we add an edge and the two vertices are already connected, then we check if they have the same parity. If they do, then it is not bipartite.
 
 ```cpp
+int N, M;
+
+struct UnionFind {
+    vector<int> parent, size, parity;
+    UnionFind(int n) {
+        parent.resize(n);
+        iota(parent.begin(),parent.end(),0);
+        size.assign(n,1);
+        parity.assign(n, 0);
+    }
+
+    pair<int, int> find(int i) {
+        if (i == parent[i]) {
+            return {i, 0};
+        }
+        auto [p, x] = find(parent[i]);
+        parent[i] = p;
+        parity[i] ^= x;
+        return {parent[i], parity[i]};
+    }
+
+    void unite(int i, int j) {
+        int parity_u, parity_v;
+        tie(i, parity_u) = find(i);
+        tie(j, parity_v) = find(j);
+        if (i != j) {
+            if (size[j] > size[i]) {
+                swap(i, j);
+            }
+            size[i] += size[j];
+            parent[j] = i;
+            parity[j] ^= parity_u ^ parity_v ^ 1;
+        }
+    }
+
+    bool same(int i, int j) {
+        return find(i).first == find(j).first;
+    }
+};
+
+void solve() {
+    cin >> N >> M;
+    UnionFind dsu(N);
+    int shift = 0;
+    for (int i = 0; i < M; ++i) {
+        int u, v;
+        cin >> u >> v;
+        u--; v--;
+        if (dsu.same(u, v)) {
+            auto [pu, parity_u] = dsu.find(u);
+            auto [pv, parity_v] = dsu.find(v);
+            if (parity_u == parity_v) {
+                cout << i + 1 << endl;
+                return;
+            }
+        }
+        dsu.unite(u, v);
+    }
+    cout << -1 << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 
 ```
