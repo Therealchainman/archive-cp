@@ -770,3 +770,133 @@ public:
     }
 };
 ```
+
+# Leetcode Biweekly Contest 187
+
+## Q2. Maximum Value of an Alternating Sequence
+
+### Solution 1: greedy construction, closed form, O(1) math
+
+The optimum is an alternating pattern anchored on the base value `s`: the "peak" positions are pushed up to the largest allowed value `m` and the interleaved "valley" positions are pulled down to the minimum, contributing `-1` each to the alternating total. There are `floor(n/2)` peaks worth `m` apiece and `floor(n/2) - 1` interior valleys, so the whole thing collapses to the closed form `s + floor(n/2) * m - (floor(n/2) - 1)`, with a single-element sequence (`n == 1`) being just `s`. The two parity branches happen to reduce to the same expression, so it evaluates in `O(1)`.
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    int64 maximumValue(int n, int s, int m) {
+        if (n == 1) return s;
+        if (n & 1) {
+            return s + 1LL * n / 2 * m - (n / 2 - 1);
+        }
+        return s + 1LL * n / 2 * m - ((n + 1) / 2 - 1);
+    }
+};
+```
+
+## Q3. Minimum Adjacent Swaps to Partition Array
+
+### Solution 1: greedy, two-pass adjacent-swap counting, prefix count of crossings, modular arithmetic
+
+Partition the array with adjacent swaps so that every "small" element (`< a`) ends up on the left and every "large" element (`> b`) ends up on the right, with the middle band left in place. The minimum number of adjacent swaps to gather a marked subsequence to one end while preserving its relative order equals the sum of gaps between each marked element's current index and its destination slot. First pass (right-to-left) sends each large element to the rightmost free slots `j = N-1, N-2, ...`, adding `j - i`. Second pass (left-to-right) sends each small element to the leftmost free slots `j = 0, 1, ...`, adding `i - j`. The two passes are counted independently, but a small element that has large elements sitting to its left must cross each of them, and that single crossing swap is charged by both passes — so subtract `psum`, the number of large elements seen before the current small element, to remove the double count. Everything is kept mod `1e9 + 7`.
+
+```cpp
+const int MOD = 1e9 + 7;
+class Solution {
+public:
+    int minAdjacentSwaps(vector<int>& nums, int a, int b) {
+        int ans = 0, N = nums.size(), psum = 0;
+        for (int i = N - 1, j = N - 1; i >= 0; --i) {
+            if (nums[i] > b) {
+                ans += j - i;
+                ans %= MOD;
+                j--;
+            }
+        }
+        for (int i = 0, j = 0; i < N; ++i) {
+            if (nums[i] < a) {
+                ans += i - j;
+                ans %= MOD;
+                ans = (ans - psum + MOD) % MOD;
+                j++;
+            } else if (nums[i] > b) {
+                psum++;
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q4. Minimum Cost to Convert String III
+
+### Solution 1: dynamic programming over prefixes, wildcard pattern matching, interval cover
+
+`dp[i]` is the minimum cost to transform the first `i` characters of `source` into the first `i` of `target`. Two kinds of transitions extend a prefix. The free identity move keeps a character when `source[i] == target[i]`, giving `dp[i + 1] = dp[i]`. A rule `(pattern, replacement)` covers a fixed-length window; applied so it ends at index `i` (starting at `x = i - len + 1`) it is valid only when, at every offset, `replacement` matches `target` there and every non-`*` character of `pattern` matches `source` there — a `*` is a wildcard that matches any source character. Its cost is `costs[j]` plus the number of wildcards `A[j]` in the pattern (each `*` adds one), so `dp[i + 1] = min(dp[i + 1], dp[x] + costs[j] + A[j])`. The answer is `dp[N]`, or `-1` if it stays `INF`.
+
+```cpp
+const int INF = numeric_limits<int>::max();
+class Solution {
+private:
+    bool isValid(const string &pattern, const string &replacement, const string &source, const string &target, int start) {
+        int N = pattern.size();
+        for (int i = 0; i < N; ++i) {
+            if (replacement[i] != target[start + i]) return false;
+            if (pattern[i] == '*') continue;
+            if (pattern[i] != source[start + i]) return false;
+        }
+        return true;
+    }
+public:
+    int minCost(string source, string target, vector<vector<string>>& rules, vector<int>& costs) {
+        int N = source.size(), M = rules.size();
+        vector<int> A(M, 0);
+        for (int i = 0; i < M; ++i) {
+            A[i] = count(rules[i][0].begin(), rules[i][0].end(), '*');
+        }
+        vector<int> dp(N + 1, INF);
+        dp[0] = 0;
+        for (int i = 0; i < N; ++i) {
+            if (source[i] == target[i]) {
+                dp[i + 1] = dp[i];
+            }
+            for (int j = 0; j < M; ++j) {
+                string pat = rules[j][0], replacement = rules[j][1];
+                int len = pat.size();
+                int x = i - len + 1;
+                if (x < 0) continue;
+                if (dp[x] == INF) continue;
+                if (!isValid(pat, replacement, source, target, x)) continue;
+                int cost = costs[j] + A[j];
+                dp[i + 1] = min(dp[i + 1], dp[x] + cost);
+            }
+        }
+        return dp[N] != INF ? dp[N] : -1;
+    }
+};
+```
+
+# Leetcode Weekly Contest 511
+
+##
+
+### Solution 1: 
+
+```cpp
+
+```
+
+##
+
+### Solution 1: 
+
+```cpp
+
+```
+
+##
+
+### Solution 1: 
+
+```cpp
+
+```
