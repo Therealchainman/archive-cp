@@ -1054,3 +1054,34 @@ public:
     }
 };
 ```
+
+
+## 1081. Smallest Subsequence of Distinct Characters
+
+### Solution 1: monotonic stack, greedy, last occurrence index, character used flag
+
+```cpp
+class Solution {
+public:
+    string smallestSubsequence(string s) {
+        string ans;
+        int N = s.size();
+        vector<int> last(26);
+        for (int i = 0; i < N; ++i) {
+            last[s[i] - 'a'] = i;
+        }
+        vector<bool> used(26, false);
+        for (int i = 0; i < N; ++i) {
+            int x = s[i] - 'a';
+            if (used[x]) continue;
+            while (!ans.empty() && s[i] < ans.back() && last[ans.back() - 'a'] > i) {
+                used[ans.back() - 'a'] = false;
+                ans.pop_back();
+            }
+            used[x] = true;
+            ans.push_back(s[i]);
+        }
+        return ans;
+    }
+};
+```
