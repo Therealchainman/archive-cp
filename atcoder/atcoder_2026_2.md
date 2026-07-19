@@ -1163,12 +1163,155 @@ signed main() {
 }
 ```
 
-## G - Segment Sum Constraints
+# Atcoder Beginner Contest 467
 
-### Solution 1:
+## C - Adjacent Sums (easy)
+
+### Solution 1: 
+
+```cpp
+int N, M;
+vector<int> A, B;
+
+void solve() {
+    cin >> N >> M;
+    A.resize(N);
+    B.resize(N - 1);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    for (int i = 0; i < N - 1; ++i) {
+        cin >> B[i];
+    }
+    int x = 0, ans = 0;
+    for (int i = 0; i < N - 1; ++i) {
+        int d = A[i] ^ A[i + 1] ^ B[i];
+        x ^= d;
+        ans += x;
+    }
+    cout << min(ans, N - ans) << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+## D - Concentric Circles
+
+### Solution 1: 
+
+```cpp
+int64 px, py, qx, qy, rx, ry, sx, sy;
+
+void solve() {
+    cin >> px >> py >> qx >> qy >> rx >> ry >> sx >> sy;
+    int64 dx1 = qx - px;
+    int64 dy1 = qy - py;
+    int64 dx2 = sx - rx;
+    int64 dy2 = sy - ry;
+    int64 cross = dx1 * dy2 - dy1 * dx2;
+    if (cross != 0) {
+        cout << "Yes" << endl;
+        return;
+    }
+    int64 midpoint_dx = (rx + sx) - (px + qx);
+    int64 midpoint_dy = (ry + sy) - (py + qy);
+    int64 dot = dx1 * midpoint_dx + dy1 * midpoint_dy;
+    if (dot == 0) {
+        cout << "Yes" << endl;
+    } else {
+        cout << "No" << endl;
+    }
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    int T;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## E - Adjacent Sums (hard)
+
+### Solution 1: 
+
+```cpp
+const int64 INF = numeric_limits<int64>::max();
+int N, M;
+vector<int> A, B;
+
+void solve() {
+    cin >> N >> M;
+    A.resize(N);
+    B.resize(N - 1);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    for (int i = 0; i < N - 1; ++i) {
+        cin >> B[i];
+    }
+
+    vector<int64> C(N - 1);
+    for (int i = 0; i < N - 1; ++i) {
+        C[i] = (B[i] - A[i] - A[i + 1]) % M;
+        if (C[i] < 0) {
+            C[i] += M;
+        }
+    }
+    vector<int64> D(N);
+    D[0] = 0;
+    for (int i = 0; i < N - 1; ++i) {
+        D[i + 1] = (C[i] - D[i]) % M;
+        if (D[i + 1] < 0) {
+            D[i + 1] += M;
+        }
+    }
+    int64 sum = accumulate(D.begin(), D.end(), 0LL);
+    vector<pair<int64, int64>> events;
+    events.emplace_back(0, 0);
+    for (int i = 0; i < N; ++i) {
+        if (i % 2 == 0) {
+            events.emplace_back(M - D[i], M);
+        } else {
+            events.emplace_back(D[i], 0);
+            events.emplace_back(D[i] + 1, -M);
+        }
+    }
+    sort(events.begin(), events.end());
+    int64 ans = INF;
+    for (const auto &[x, correction] : events) {
+        sum -= correction;
+        int64 currentCost = sum + static_cast<int64>(N % 2) * x;
+        ans = min(ans, currentCost);
+    }
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
+```
+
+##
+
+### Solution 1: 
 
 ```cpp
 
 ```
-
 

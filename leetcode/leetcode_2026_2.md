@@ -877,26 +877,180 @@ public:
 
 # Leetcode Weekly Contest 511
 
-##
+## Q1. Even Number of Knight Moves
 
-### Solution 1: 
+### Solution 1: BFS, level-order traversal, parity, bipartite graph
+
+Level-by-level BFS from the start square, toggling a parity bit after each layer, and only testing the target on even layers (zero moves included, so start == target is immediately true). The knight's move graph on a chessboard is bipartite — every move flips the square's color — so each square is only ever reachable at one parity of move count; that is what makes a single shared `vis` array safe even though it is only marked for squares discovered from even layers (the odd-parity squares). Once every odd-parity square has been marked the queue drains, and the target was reachable in an even number of moves exactly when it appeared on an even layer, i.e. when it lies in the start's color class. The board is fixed 8x8, so the whole search is O(1).
 
 ```cpp
-
+static const int dr[8] = {2, 2, -2, -2, 1, 1, -1, -1};
+static const int dc[8] = {1, -1, 1, -1, 2, -2, 2, -2};
+class Solution {
+private:
+    bool vis[8][8];
+    bool inBounds(int r, int c) {
+        return r >= 0 && r < 8 && c >= 0 && c < 8;
+    }
+public:
+    bool canReach(vector<int>& start, vector<int>& target) {
+        fill(&vis[0][0], &vis[0][0] + 8 * 8, false);
+        queue<pair<int, int>> q;
+        q.emplace(start[0], start[1]);
+        int step = 0;
+        while (!q.empty()) {
+            int sz = q.size();
+            for (int k = 0; k < sz; ++k) {
+                auto [r, c] = q.front();
+                q.pop();
+                if (step == 0 && r == target[0] && c == target[1]) {
+                    return true;
+                }
+                for (int i = 0; i < 8; ++i) {
+                    int nr = r + dr[i], nc = c + dc[i];
+                    if (!inBounds(nr, nc)) continue;
+                    if (vis[nr][nc]) continue;
+                    q.emplace(nr, nc);
+                    if (step == 0) {
+                        vis[nr][nc] = true;
+                    }
+                }                
+            }
+            step ^= 1;
+        }
+        return false;
+    }
+};
 ```
 
-##
+## Q2. Count Dominant Nodes in a Binary Tree
 
-### Solution 1: 
+### Solution 1: postorder DFS, subtree maximum, binary tree
+
+A node is dominant when its value is at least the maximum of its left subtree and at least the maximum of its right subtree — equivalently, when it is the maximum of its own subtree. A single postorder DFS returns a pair per subtree: the count of dominant nodes inside it and its maximum value. At each node, sum the children's counts, add one if `val >= lmax && val >= rmax` (empty children report max 0, which never blocks since values are positive), and pass up `max(lmax, rmax, val)`. O(n) time, one pass.
 
 ```cpp
-
+class Solution {
+private:
+    pair<int, int> dfs(TreeNode* root) {
+        int ans = 0;
+        if (!root) return {0, 0};
+        auto [lans, lmax] = dfs(root -> left);
+        auto [rans, rmax] = dfs(root -> right);
+        int val = root -> val;
+        ans += lans + rans;
+        if (val >= lmax && val >= rmax) ans++;
+        int mx = max({lmax, rmax, val});
+        return {ans, mx};
+    }
+public:
+    int countDominantNodes(TreeNode* root) {
+        auto [ans, _] = dfs(root);
+        return ans;
+    }
+};
 ```
 
-##
+## Q3. Transform Binary String Using Subsequence Sort
 
-### Solution 1: 
+### Solution 1: greedy, prefix counts, binary string, wildcard assignment, exchange argument
+
+Sorting a subsequence of a binary string can only move zeros leftward and ones rightward, so a concrete target `t` is reachable from `s` exactly when it has the same number of ones and every prefix of `t` contains at most as many ones as the same prefix of `s`. With `?` wildcards, `needed = stotal - total` extra ones must be assigned to question marks, and the best strategy is to push them as far right as possible to keep the target's prefix one-counts minimal: a `?` is turned into a one only when it is forced, i.e. when the question marks remaining after it could no longer absorb all `needed` ones. One left-to-right scan per query string maintains the prefix one-counts of `s` and of the greedily-resolved target, failing if the target's prefix count ever exceeds `s`'s or if `needed` ones could not all be placed (too many ones in the target is caught by the final prefix comparison). O(N) per string, O(N * M) overall.
 
 ```cpp
+class Solution {
+public:
+    vector<bool> transformStr(string s, vector<string>& strs) {
+        int N = s.size(), M = strs.size();
+        vector<bool> ans(M, true);
+        int stotal = count(s.begin(), s.end(), '1');
+        for (int i = 0; i < M; ++i) {
+            string target = strs[i];
+            int total = count(target.begin(), target.end(), '1');
+            int pref_target = 0, pref = 0;
+            int questionsRemained = count(target.begin(), target.end(), '?');
+            int needed = stotal - total;
+            for (int j = 0; j < N; ++j) {
+                if (s[j] == '1') pref++;
+                if (target[j] == '1') {
+                    pref_target++;
+                } else if (target[j] == '?') {
+                    questionsRemained--;
+                    if (needed > questionsRemained) {
+                        pref_target++;
+                        needed--;
+                    }
+                }
+                if (pref_target > pref) {
+                    ans[i] = false;
+                }
+            }
+            if (needed > 0) {
+                ans[i] = false;
+            }
+        }
+        return ans;
+    }
+};
+```
 
+## Q4. Minimum Number of String Groups Through Transformations
+
+### Solution 1: rolling hash, minimal rotation, canonical form, cyclic strings, even-odd decomposition
+
+Two words belong to the same group exactly when the subsequence of characters at even indices and the subsequence at odd indices are each cyclic rotations of the other word's corresponding subsequence, so grouping reduces to counting distinct canonical forms of the pair (even subsequence, odd subsequence) up to rotation. The canonical fingerprint is computed with a rolling hash: `calcHash` doubles the string `s + s`, hashes the first window of length `m`, then slides the window one position at a time (multiply by `p`, subtract the departing character times `p^m`, add the arriving character) to visit all `m` rotations in O(m), returning the minimum hash as the rotation-invariant signature. Each word contributes the pair `(minRotHash(even), minRotHash(odd))` to a set, and the answer is the set's size. Single hash mod 1e9+7, so collisions are technically possible but unlikely; O(total length) overall.
+
+```cpp
+using int64 = long long;
+const int p = 31, MOD = 1e9 + 7;
+class Solution {
+private:
+    int64 exponentiation(int64 b, int64 p, int64 m) {
+        int64 res = 1;
+        while (p > 0) {
+            if (p & 1) res = (res * b) % m;
+            b = (b * b) % m;
+            p >>= 1;
+        }
+        return res;
+    }
+    int64 calcHash(string &s) {
+        int m = s.size();
+        string doubled = s + s;
+        int64 curHash = 0;
+        int64 mul = exponentiation(p, m, MOD);
+        for (int i = 0; i < m; ++i) {
+            curHash = (curHash * p + (doubled[i] - 'a')) % MOD;
+        }
+        int64 minHash = curHash;
+        for (int i = 1; i < m; ++i) {
+            curHash = (curHash * p) % MOD;
+            int64 subtract = ((doubled[i - 1] - 'a') * mul) % MOD;
+            curHash = (curHash - subtract + MOD) % MOD;
+            curHash = (curHash + (doubled[i + m - 1] - 'a')) % MOD;
+            minHash = min(minHash, curHash);
+        }
+        return minHash;
+    }
+public:
+    int minimumGroups(vector<string>& words) {
+        set<pair<int, int>> seen;
+        for (const string& word : words) {
+            string even, odd;
+            int N = word.size();
+            for (int i = 0; i < N; ++i) {
+                if (i % 2 == 0) {
+                    even += word[i];
+                } else {
+                    odd += word[i];
+                }
+            }
+            // get min hash of these doubled. 
+            int64 evenHash = calcHash(even);
+            int64 oddHash = calcHash(odd);
+            seen.emplace(evenHash, oddHash);
+        }
+        return seen.size();
+    }
+};
 ```
