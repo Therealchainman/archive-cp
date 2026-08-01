@@ -1085,3 +1085,37 @@ public:
     }
 };
 ```
+
+# Leetcode Weekly Contest 512
+
+##
+
+### Solution 2: 
+
+```cpp
+
+```
+
+##
+
+### Solution 2: 
+
+```cpp
+
+```
+
+##
+
+### Solution 2: 
+
+```cpp
+
+```
+
+##
+
+### Solution 2: 
+
+```cpp
+
+```
