@@ -1090,7 +1090,7 @@ public:
 
 ##
 
-### Solution 2: 
+### Solution 1: 
 
 ```cpp
 
@@ -1098,7 +1098,7 @@ public:
 
 ##
 
-### Solution 2: 
+### Solution 1: 
 
 ```cpp
 
@@ -1106,7 +1106,7 @@ public:
 
 ##
 
-### Solution 2: 
+### Solution 1: 
 
 ```cpp
 
@@ -1114,8 +1114,146 @@ public:
 
 ##
 
-### Solution 2: 
+### Solution 1: 
 
 ```cpp
 
+```
+
+# Leetcode Weekly Contest 518
+
+## Q1. Count Rotations With Exactly K Equal Adjacent Pairs
+
+### Solution 1: simulation
+
+```cpp
+class Solution {
+public:
+    int countRotations(string s, int k) {
+        int N = s.size();
+        vector<int> A(N, 0);
+        for (int i = 1; i < N; ++i) {
+            if (s[i - 1] == s[i]) {
+                A[i - 1] = 1;
+            }
+        }
+        char last = s.back();
+        int ans = 0;
+        for (int i = 0; i < N; ++i) {
+            if (i > 0 && s[i - 1] == s[i]) {
+                A[i - 1] = 0;
+            }
+            if (i > 0 && last == s[i - 1]) {
+                A.back()++;
+            }
+            if (i > 0) last = s[i - 1];
+            int cur = accumulate(A.begin(), A.end(), 0);
+            if (cur == k) ans++;
+        }
+        return ans;
+    }
+};
+```
+
+## Q2. Count Good Cyclic Rotations
+
+### Solution 1: precomputed sums
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    int countGoodRotations(vector<int>& nums) {
+        int N = nums.size();
+        int64 pref = 0, suf = 0;
+        for (int i = 0; i < N; ++i) {
+            if (i < N / 2) {
+                pref += nums[i];
+            } else {
+                suf += nums[i];
+            }
+        }
+        int ans = 0;
+        if (pref > suf) ans++;
+        for (int i = 0; i + 1 < N; ++i) {
+            pref -= nums[i];
+            suf += nums[i];
+            int idx = (i + N / 2) % N;
+            pref += nums[idx];
+            suf -= nums[idx];
+            if (pref > suf) ans++;
+        }
+        return ans;
+    }
+};
+```
+
+## Q3. Count Robot Groups
+
+### Solution 1: greedy, two pointers
+
+```cpp
+class Solution {
+public:
+    int countGroups(vector<int>& position, vector<int>& speed, int distance) {
+        vector<int> A;
+        int N = position.size();
+        vector<bool> unmerged(N, true);
+        int last = speed.back();
+        for (int i = N - 2; i >= 0; --i) {
+            if (position[i + 1] - position[i] <= distance) {
+                unmerged[i] = false;
+            }
+            if (speed[i] > last) {
+                unmerged[i] = false;
+            }
+            if (unmerged[i]) {
+                last = speed[i];
+            }
+        }
+        int ans = accumulate(unmerged.begin(), unmerged.end(), 0);
+        return ans;
+    }
+};
+```
+
+## Q4. Minimum Cost Path With At Most K Turns
+
+### Solution 1: dynamic programming, grid, shortest path
+
+```cpp
+const int INF = numeric_limits<int>::max();
+class Solution {
+private:
+    int K, R, C;
+    vector<vector<int>> grid;
+    vector<vector<vector<vector<int>>>> dp;
+    int dr[4] = {0, 1, 0, -1};
+    int dc[4] = {1, 0, -1, 0};
+    int dfs(int r, int c, int t, int d) {
+        if (r == R - 1 && c == C - 1) return 0;
+        if (dp[r][c][t][d] != -1) return dp[r][c][t][d];
+        int ans = INF;
+        for (int nd = 0; nd < 4; ++nd) {
+            int nr = r + dr[nd];
+            int nc = c + dc[nd];
+            if (nr < 0 || nr >= R || nc < 0 || nc >= C) continue;
+            int newTurn = t + (d != 4 && nd != d);
+            if (newTurn > K) continue;
+            int next = dfs(nr, nc, newTurn, nd);
+            if (next == INF) continue;
+            ans = min(ans, grid[nr][nc] + next);
+        }
+        return dp[r][c][t][d] = ans;
+    }
+public:
+    int minCost(vector<vector<int>>& A, int k) {
+        grid = A;
+        R = grid.size(), C = grid[0].size(), K = k;
+        dp.assign(R, vector<vector<vector<int>>>(C, vector<vector<int>>(k + 1, vector<int>(5, -1))));
+        int ans = dfs(0, 0, 0, 4);
+        if (ans == INF) return -1;
+        return ans + grid[0][0];
+    }
+};
 ```
