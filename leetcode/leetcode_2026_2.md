@@ -1158,6 +1158,39 @@ public:
 ## Q2. Count Good Cyclic Rotations
 
 ### Solution 1: precomputed sums
+```
+
+# Leetcode Biweekly Contest 188
+
+##
+
+### Solution 2: 
+
+```cpp
+
+```
+
+##
+
+### Solution 2: 
+
+```cpp
+
+```
+
+##
+
+### Solution 2: 
+
+```cpp
+
+```
+
+# Leetcode Weekly Contest 513
+
+## Q3. Count of Unfinished Tasks After Each Shift
+
+### Solution 1: 
 
 ```cpp
 using int64 = long long;
@@ -1182,6 +1215,114 @@ public:
             pref += nums[idx];
             suf -= nums[idx];
             if (pref > suf) ans++;
+    vector<int> countTasks(vector<int>& tasks, vector<int>& shifts) {
+        int N = tasks.size(), M = shifts.size();
+        vector<int64> pref(N + 1, 0);
+        for (int i = 0; i < N; ++i) {
+            pref[i + 1] = pref[i] + tasks[i];
+        }
+        vector<int> ans(M);
+        int64 totalWork = accumulate(tasks.begin(), tasks.end(), 0LL);
+        int64 cur = 0;
+        for (int i = 0; i < M; ++i) {
+            cur += shifts[i];
+            if (cur >= totalWork) {
+                ans[i] = 0;
+                cur = 0;
+                continue;
+            }
+            int j = upper_bound(pref.begin(), pref.end(), cur) - pref.begin() - 1;
+            ans[i] = N - j;
+        }
+        return ans;
+    }
+};
+```
+
+## Q4. Count Subarrays With Even Odd Ratio II
+
+### Solution 1: 
+
+```cpp
+using int64 = long long;
+template <typename T>
+struct FenwickTree {
+    vector<T> nodes;
+    T neutral;
+
+    FenwickTree() : neutral(T(0)) {}
+
+    void init(int n, T neutral_val = T(0)) {
+        neutral = neutral_val;
+        nodes.assign(n + 1, neutral);
+    }
+
+    void update(int idx, T val) {
+        while (idx < (int)nodes.size()) {
+            nodes[idx] += val;
+            idx += (idx & -idx);
+        }
+    }
+
+    T query(int idx) {
+        T result = neutral;
+        while (idx > 0) {
+            result += nodes[idx];
+            idx -= (idx & -idx);
+        }
+        return result;
+    }
+
+    T query(int left, int right) {
+        return right >= left ? query(right) - query(left - 1) : T(0);
+    }
+
+    // Returns the index of the k-th element in the fenwick tree, where k is 1-indexed.
+    int kth(int k) const {
+        int n = nodes.size() - 1;
+        int idx = 0;
+
+        int step = 1;
+        while ((step << 1) <= n) step <<= 1;
+
+        while (step > 0) {
+            int next = idx + step;
+
+            if (next <= n && nodes[next] < k) {
+                idx = next;
+                k -= nodes[next];
+            }
+
+            step >>= 1;
+        }
+
+        return idx + 1;
+    }
+};
+class Solution {
+public:
+    int64 countRatioSubarrays(vector<int>& nums, int a, int b) {
+        int N = nums.size();
+        vector<int64> pref(N + 1, 0);
+        for (int i = 0; i < N; ++i) {
+            pref[i + 1] = pref[i];
+            if (nums[i] % 2 == 0) {
+                pref[i + 1] += b;
+            } else {
+                pref[i + 1] -= a;
+            }
+        }
+        vector<int64> compressed = pref;
+        sort(compressed.begin(), compressed.end());
+        compressed.erase(unique(compressed.begin(), compressed.end()), compressed.end());
+        int M = compressed.size();
+        FenwickTree<int64> seg;
+        seg.init(M);
+        int64 ans = 0;
+        for (int64 x : pref) {
+            int i = upper_bound(compressed.begin(), compressed.end(), x) - compressed.begin();
+            ans += seg.query(i, M);
+            seg.update(i, 1);
         }
         return ans;
     }
@@ -1254,6 +1395,156 @@ public:
         int ans = dfs(0, 0, 0, 4);
         if (ans == INF) return -1;
         return ans + grid[0][0];
+    }
+};
+```
+# Leetcode Weekly Contest 526
+
+## Q2. Minimize the Maximum Value of GCD-Connected Array
+
+### Solution 1: 
+
+```cpp
+
+class Solution {
+public:
+    long long minimumMaxValue(int n, int index, int value) {
+        if (value == 1) return -1;
+
+        // Find the smallest prime factor of value.
+        int p = value;
+        for (int i = 2; 1LL * i * i <= value; i++) {
+            if (value % i == 0) {
+                p = i;
+                break;
+            }
+        }
+
+        // Check whether enough elements can exist
+        // before nums[index].
+        if (2LL * index > value - p) {
+            return -1;
+        }
+
+        // Number of elements after nums[index].
+        long long right = n - index - 1LL;
+
+        if (right == 0) return value;
+
+        // First successor is value + p.
+        // Every subsequent element increases by 2.
+        return 1LL * value + p + 2 * (right - 1);
+    }
+};
+```
+
+## Q3. Minimum Operations to Sort With Locked Indices
+
+### Solution 1: 
+
+```cpp
+class Solution {
+public:
+    int minOperations(vector<int>& nums, vector<int>& locked, int k) {
+        int n = nums.size();
+
+        // Step 1: Identify indices that must be unlocked.
+        vector<bool> need(n, false);
+        int maxSeen = 0;
+
+        for (int i = 0; i < n - 1; i++) {
+            maxSeen = max(maxSeen, nums[i]);
+
+            if (maxSeen > i + 1) {
+                need[i] = true;
+                need[i + 1] = true;
+            }
+        }
+
+        // Step 2: Count required unlock operations.
+        int unlocks = 0;
+
+        for (int i = 0; i < n; i++) {
+            if (need[i] && locked[i] == 1) {
+                unlocks++;
+            }
+        }
+
+        if (unlocks > k) return -1;
+
+        // Step 3: Count inversions using a Fenwick Tree.
+        vector<int> bit(n + 1, 0);
+        int inversions = 0;
+
+        for (int i = 0; i < n; i++) {
+            int x = nums[i];
+
+            // Count previously seen values <= x.
+            int seen = 0;
+            for (int j = x; j > 0; j -= j & -j) {
+                seen += bit[j];
+            }
+
+            // Previously seen values greater than x.
+            inversions += i - seen;
+
+            // Insert x into the Fenwick Tree.
+            for (int j = x; j <= n; j += j & -j) {
+                bit[j]++;
+            }
+        }
+
+        return unlocks + inversions;
+    }
+};
+```
+
+## Q4. Minimum Cost Path With Even XOR Parity
+
+### Solution 1: greedy, parity
+
+```cpp
+
+class Solution {
+public:
+    int minActivationCost(vector<vector<int>>& edges,
+                          vector<int>& values) {
+        int n = values.size();
+
+        // 0 = even popcount, 1 = odd popcount
+        vector<int> parity(n);
+
+        for (int i = 0; i < n; i++) {
+            parity[i] = __builtin_popcount(values[i]) % 2;
+        }
+
+        // Cheapest edge to a parity-1 neighbor
+        // for each parity-0 node.
+        vector<long long> best(n, LLONG_MAX);
+
+        long long ans = LLONG_MAX;
+
+        for (const auto& e : edges) {
+            int u = e[0], v = e[1];
+            long long cost = e[2];
+
+            // Case 1: A balanced path using one edge.
+            if (parity[u] == parity[v]) {
+                ans = min(ans, cost);
+            }
+            else {
+                // Case 2: A path of parity 1 -> 0 -> 1.
+                int center = (parity[u] == 0) ? u : v;
+
+                if (best[center] != LLONG_MAX) {
+                    ans = min(ans, best[center] + cost);
+                }
+
+                best[center] = min(best[center], cost);
+            }
+        }
+
+        return ans == LLONG_MAX ? -1 : (int)ans;
     }
 };
 ```
