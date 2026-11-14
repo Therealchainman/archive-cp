@@ -270,10 +270,93 @@ signed main() {
 
 ## Same Sum Subsets
 
-### Solution 1:
+### Solution 1: counting, pigeonhole principle, meet in the middle, binary search
 
 ```cpp
+using int64 = long long;
 
+int N, M;
+vector<int64> A;
+vector<pair<int64, int64>> L, R;
+
+vector<pair<int64, int64>> gen(int l, int r) {
+    vector<pair<int64, int64>> v(1LL << (r - l));
+    for (int64 s = 1; s < (int64)v.size(); ++s) {
+        int b = __builtin_ctzll(s);
+        v[s] = {v[s ^ (1LL << b)].first + A[l + b], s};
+    }
+    sort(v.begin(), v.end());
+    return v;
+}
+
+int64 countAtMost(int64 x) {
+    int64 ans = -1;
+    int j = (int)R.size() - 1;
+    for (auto [s, mask] : L) {
+        while (j >= 0 && s + R[j].first > x) --j;
+        if (j < 0) break;
+        ans += j + 1;
+    }
+    return ans;
+}
+
+void output(int64 x, int64 y) {
+    int64 common = x & y;
+    x ^= common;
+    y ^= common;
+    for (int64 mask : {x, y}) {
+        cout << __builtin_popcountll(mask) << endl;
+        for (int i = 0; i < N; ++i)
+            if (mask & (1LL << i)) cout << A[i] << ' ';
+        cout << endl;
+    }
+}
+
+void solve() {
+    cin >> N;
+    A.assign(N, 0);
+    int64 sum = 0;
+    for (auto &x : A) cin >> x, sum += x;
+
+    M = N / 2;
+    L = gen(0, M);
+    R = gen(M, N);
+
+    int64 lo = 0, hi = sum;
+    while (hi - lo > 1) {
+        int64 mid = (lo + hi) / 2;
+        if (countAtMost(mid) > mid) hi = mid;
+        else lo = mid;
+    }
+
+    int64 first = 0;
+    int j = (int)R.size() - 1;
+    for (auto [s, mask] : L) {
+        while (j >= 0 && s + R[j].first > hi) --j;
+        if (j < 0) break;
+        if (s + R[j].first != hi) continue;
+
+        int64 x = mask | (R[j].second << M);
+        if (first) {
+            output(first, x);
+            return;
+        }
+        first = x;
+
+        if (j > 0 && R[j - 1].first == R[j].first) {
+            output(x, mask | (R[j - 1].second << M));
+            return;
+        }
+    }
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
 ## Mex Grid Queries

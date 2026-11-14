@@ -997,8 +997,155 @@ If it is a cut vertex and c is in the simple path, the answer is NO, otherwise i
 
 ## New Flight Routes
 
-### Solution 1:
+### Solution 1: directed graph, strongly connected components, condensattion dag graph, pairing sources and sinks to add minimum edges, kosaraju's algorithm
 
 ```cpp
+vector<int> order;
+vector<bool> vis, seen;
+vector<int> comp, rep;
+vector<vector<int>> adj, tadj;
+vector<int> outdeg, indeg;
+vector<vector<int>> dag;
 
+// similar to topological ordering of nodes for graph
+void dfs1(int u) {
+	if (vis[u]) return;
+	vis[u] = true;
+	for (int v : adj[u]) {
+		dfs1(v);
+	}
+	order.push_back(u);
+}
+
+// assigning components to nodes with transpose graph
+void dfs2(int u, int c) {
+	if (comp[u] != -1) return;
+	comp[u] = c;
+	for (int v : tadj[u]) {
+		dfs2(v, c);
+	}
+}
+
+int dfs(int u) {
+    if (seen[u]) return -1;
+    vector<pair<int, int>> st = {{u, 0}};
+    seen[u] = true;
+    while (!st.empty()) {
+        auto &[v, i] = st.back();
+
+        if (outdeg[v] == 0)
+            return v;
+
+        if (i == (int)dag[v].size()) {
+            st.pop_back();
+        } else {
+            int w = dag[v][i++];
+
+            if (!seen[w]) {
+                seen[w] = true;
+                st.push_back({w, 0});
+            }
+        }
+    }
+
+    return -1;
+}
+
+void solve() {
+    int N, M;
+    cin >> N >> M;
+    adj.assign(N, vector<int>());
+    tadj.assign(N, vector<int>());
+    vector<pair<int, int>> edges;
+    for (int i = 0; i < M; ++i) {
+        int u, v;
+        cin >> u >> v;
+        --u, --v;
+        adj[u].emplace_back(v);
+        tadj[v].emplace_back(u);
+        edges.emplace_back(u, v);
+    }
+    order.clear();
+    vis.assign(N, false);
+    comp.assign(N, -1);
+    rep.clear();
+    for (int i = 0; i < N; ++i) {
+        if (!vis[i]) dfs1(i);
+    }
+	reverse(order.begin(), order.end());
+	int cur_comp = 0;
+	for (int i : order) {
+		if (comp[i] == -1) {
+            rep.emplace_back(i);
+			dfs2(i, cur_comp++);
+		}
+	}
+    if (cur_comp == 1) {
+        cout << 0 << endl;
+        return;
+    }
+    dag.assign(cur_comp, vector<int>());
+    indeg.assign(cur_comp, 0);
+    outdeg.assign(cur_comp, 0);
+    for (auto &[a, b]: edges) {
+        int u = comp[a], v = comp[b];
+        if (u == v) continue;
+        dag[u].emplace_back(v);
+        outdeg[u]++;
+        indeg[v]++;
+    }
+    seen.assign(cur_comp, false);
+    vector<int> sources, sinks;
+    vector<int> unmatchedSources;
+    for (int u = 0; u < cur_comp; ++u) {
+        if (indeg[u] == 0) {
+            int t = dfs(u);
+            if (t == -1) {
+                unmatchedSources.emplace_back(u);
+            } else {
+                sources.emplace_back(u);
+                sinks.emplace_back(t);
+            }
+        }
+    }
+    int paired = sources.size();
+    for (int u : unmatchedSources) {
+        sources.emplace_back(u);
+    }
+    for (int u = 0; u < cur_comp; ++u) {
+        if (outdeg[u] == 0 && !seen[u]) {
+            sinks.emplace_back(u);
+        }
+    }
+    int S = sources.size();
+    int T = sinks.size();
+    int common = min(S, T);
+    vector<pair<int, int>> added;
+    for (int i = 0; i < paired; ++i) {
+        int j = (i + 1) % paired;
+        added.emplace_back(sinks[i], sources[j]);
+    }
+    for (int i = paired; i < common; ++i) {
+        added.emplace_back(sinks[i], sources[i]);
+    }
+    for (int i = common; i < S; ++i) {
+        added.emplace_back(sinks[0], sources[i]);
+    }
+    for (int i = common; i < T; ++i) {
+        added.emplace_back(sinks[i], sources[0]);
+    }
+    int ans = added.size();
+    cout << ans << endl;
+    for (auto &[u, v] : added) {
+        cout << rep[u] + 1 << " " << rep[v] + 1 << endl;
+    }
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```

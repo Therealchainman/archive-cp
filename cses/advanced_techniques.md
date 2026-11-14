@@ -1,11 +1,43 @@
 # Advanced Techniques
 
-## 
+## Hamming Distance
 
 ### Solution 1:  
 
 ```cpp
+#include <bits/stdc++.h>
+#define endl '\n'
+using namespace std;
 
+void solve() {
+    int N, K;
+    cin >> N >> K;
+    vector<int> A(N);
+    for (int i = 0; i < N; ++i) {
+        string s;
+        cin >> s;
+        reverse(s.begin(), s.end());
+        for (char c : s) {
+            A[i] <<= 1;
+            A[i] |= (c - '0');
+        }
+    }
+    int ans = K;
+    for (int i = 0; i < N; ++i) {
+        for (int j = i + 1; j < N; ++j) {
+            ans = min(ans, __builtin_popcount(A[i] ^ A[j]));
+        }
+    }
+    cout << ans << endl;
+}
+
+signed main() {
+    ios::sync_with_stdio(0);
+    cin.tie(0);
+    cout.tie(0);
+    solve();
+    return 0;
+}
 ```
 
 ## 
