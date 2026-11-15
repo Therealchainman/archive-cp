@@ -1548,3 +1548,130 @@ public:
     }
 };
 ```
+
+# Leetcode Weekly Contest 528
+
+##
+
+### Solution 1: 
+
+```cpp
+const int INF = numeric_limits<int>::max();
+class Solution {
+private:
+    vector<vector<int>> adj;
+    vector<int> score, op;
+    int N;
+    int dfs(int u) {
+        int cur = score[u];
+        int minval = INF;
+        for (int v : adj[u]) {
+            int val = dfs(v);
+            cur += val;
+            minval = min(minval, val);
+        }
+        if (adj[u].empty()) {
+            return cur;
+        }
+        if (op[u] == 1 || minval < 0) {
+            cur -= minval;
+        }
+        return cur;
+    }
+public:
+    
+    int maxScore(vector<int>& parent, vector<int>& A, vector<int>& B) {
+        N = parent.size();
+        adj.assign(N, vector<int>());
+        for (int i = 1; i < N; ++i) {
+            adj[parent[i]].emplace_back(i);
+        }
+        op = A, score = B;
+        int ans = dfs(0);
+        return ans;
+    }
+};
+```
+
+##
+
+### Solution 1: 
+
+```cpp
+using int64 = long long;
+const int64 INF = numeric_limits<int64>::max();
+class Solution {
+private:
+    vector<int64> A, dp;
+    int64 dfs(int i) {
+        int N = A.size();
+        if (i >= N) return 0;
+        if (dp[i] != -INF) return dp[i];
+        int64 ans = -INF;
+        // take 1
+        int64 take = A[i];
+        if (take % 3 == 0) {
+            ans = max(ans, take - dfs(i + 1));
+        } else {
+            ans = max(ans, take + dfs(i + 1));
+        }
+        // take 2
+        if (i + 1 >= N) return dp[i] = ans;
+        take += A[i + 1];
+        if (take % 3 == 0) {
+            ans = max(ans, take - dfs(i + 2));
+        } else {
+            ans = max(ans, take + dfs(i + 2));
+        }
+        return dp[i] = ans;
+    }
+public:
+    int64 maxDifference(vector<int>& nums) {
+        A = vector<int64>(nums.begin(), nums.end());
+        dp.assign(A.size(), -INF);
+        dfs(0);
+        return dp[0];
+    }
+};
+```
+
+##
+
+### Solution 1: 
+
+```cpp
+using int64 = long long;
+const int MAXN = 1e6 + 5;
+class Solution {
+public:
+    int64 countConsistent(vector<int>& nums) {
+        int N = nums.size();
+        int64 ans = 0;
+        vector<int> last(MAXN, -1);
+        vector<pair<int, int64>> prv, cur;
+        for (int i = 0; i < N; ++i) {
+            cur.clear();
+            int val = nums[i];
+            last[val] = i;
+            cur.emplace_back(val, 1);
+            for (auto &[v, cnt] : prv) {
+                val &= v;
+                if (val != cur.back().first) {
+                    cur.emplace_back(val, cnt);
+                } else {
+                    cur.back().second += cnt;
+                }
+            }
+            int j = i;
+            for (auto &[v, cnt] : cur) {
+                int l = j - cnt + 1; // inclusive [l, j]
+                int cand = min(j, last[v]) - l + 1;
+                ans += max(0, cand);
+                j = l - 1;
+            }
+            swap(prv, cur);
+        }
+        return ans;
+    }
+};
+```
