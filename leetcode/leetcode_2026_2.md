@@ -1675,3 +1675,268 @@ public:
     }
 };
 ```
+
+# Leetcode Biweekly Contest 196
+
+## Q2
+
+### Solution 1: sorting, greedy
+
+Sort the three values so that `a >= b >= c`. The two candidate ranges are the middle value `b` and the difference between the largest and smallest values `a - c`; return the smaller one.
+
+Time complexity: `O(1)`. Space complexity: `O(1)`.
+
+```cpp
+class Solution {
+public:
+    int minRange(int a, int b, int c) {
+        if (a < b) swap(a, b);
+        if (a < c) swap(a, c);
+        if (b < c) swap(b, c);
+        return min(b, a - c);
+    }
+};
+```
+
+## Q3
+
+### Solution 1: dynamic programming, prefix minima
+
+Let `dp[i][j]` be the minimum cost to make the prefix ending at index `i` strictly increasing with final value `j`. Scan candidate values in increasing order, maintaining the minimum previous cost over values smaller than `j`. Build `dp2` from right to left in the same way to represent strictly decreasing suffixes starting at value `j`.
+
+Try every interior index and value as the mountain peak. Combine `dp[i][j]` and `dp2[i][j]`, subtracting `abs(nums[i] - j)` because the peak's cost was counted twice. Arrays with fewer than three elements cannot form a mountain.
+
+For `N = nums.size()` and `V = max(nums) + N`, time and space complexity are both `O(N * V)`.
+
+```cpp
+const int INF = numeric_limits<int>::max();
+class Solution {
+public:
+    int minOperations(vector<int>& nums) {
+        int N = nums.size();
+        if (N < 3) return -1;
+        int mx = *max_element(nums.begin(), nums.end()) + N;
+        vector<vector<int>> dp(N, vector<int>(mx + 1, INF));
+        for (int i = 1; i <= mx; ++i) {
+            dp[0][i] = abs(nums[0] - i);
+        }
+        for (int i = 1; i < N; ++i) {
+            int best = INF;
+            for (int j = 1; j <= mx; ++j) {
+                if (best != INF) dp[i][j] = best + abs(nums[i] - j);
+                best = min(best, dp[i - 1][j]);
+            }
+        }
+        int ans = INF;
+        vector<vector<int>> dp2(N, vector<int>(mx + 1, INF));
+        for (int i = 1; i <= mx; ++i) {
+            dp2[N - 1][i] = abs(nums[N - 1] - i);
+        }
+        for (int i = N - 2; i >= 0; --i) {
+            int best = INF;
+            for (int j = 1; j <= mx; ++j) {
+                if (best != INF) dp2[i][j] = best + abs(nums[i] - j);
+                best = min(best, dp2[i + 1][j]);
+            }
+        }
+        for (int i = 1; i + 1 < N; ++i) {
+            for (int j = 1; j <= mx; ++j) {
+                if (dp[i][j] == INF || dp2[i][j] == INF) continue;
+                int cand = dp[i][j] + dp2[i][j] - abs(nums[i] - j);
+                ans = min(ans, cand);
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q4
+
+### Solution 1: sliding window, bitmask compression, SOS DP
+
+Maintain the count of each bit in a sliding window of length `k`. A bit belongs to the window's AND exactly when its count is `k`. If any window has AND zero, return `-1`; otherwise, the selected bits must intersect every window's AND mask.
+
+Compress the bit positions appearing in at least one window mask. Initially mark the window masks in `res`, then propagate marks to supersets using SOS DP. Thus, `res[mask]` indicates whether some window mask is a subset of `mask`. Treat `mask` as the bits to exclude: it is valid exactly when `res[mask]` is false, since no window then loses all its bits. Minimize the number of remaining bits, `M - popcount(mask)`.
+
+For `B = 21` and `M` relevant bit positions, time complexity is `O(N * B + B * 2^M)` and space complexity is `O(N + B + 2^M)`.
+
+```cpp
+class Solution {
+private:
+    int B;
+    void update(int x, int delta, vector<int> &dp) {
+        for (int b = 0; b < B; ++b) {
+            if (x & (1 << b)) {
+                dp[b] += delta;
+            }
+        }
+    }
+public:
+    int minSetBits(vector<int>& nums, int k) {
+        int N = nums.size();
+        B = 21;
+        vector<int> dp(B, 0);
+        for (int i = 0; i < k; ++i) {
+            update(nums[i], 1, dp);
+        }
+        vector<int> windows;
+        int allBits = 0;
+        for (int i = 0; i <= N - k; ++i) {
+            int x = 0;
+            for (int b = 0; b < B; ++b) {
+                if (dp[b] == k) {
+                    x |= (1 << b);
+                }
+            }
+            if (!x) return -1;
+            windows.emplace_back(x);
+            allBits |= x;
+            if (i < N - k) {
+                update(nums[i], -1, dp);
+                update(nums[i + k], 1, dp);
+            }
+        }
+        vector<int> pos;
+        for (int b = 0; b < B; ++b) {
+            if ((allBits >> b) & 1) {
+                pos.emplace_back(b);
+            }
+        }
+        int M = pos.size();
+        int total = 1 << M;
+        vector<char> res(total, 0);
+        for (int x : windows) {
+            int mask = 0;
+            for (int b = 0; b < M; ++b) {
+                if ((x >> pos[b]) & 1) {
+                    mask |= (1 << b);
+                }
+            }
+            res[mask] = 1;
+        }
+        for (int b = 0; b < B; ++b) {
+            for (int mask = 0; mask < total; ++mask) {
+                if (mask & (1 << b)) {
+                    res[mask] |= res[mask ^ (1 << b)];
+                }
+            }
+        }
+
+        int ans = M;
+
+        for (int mask = 0; mask < total; ++mask) {
+            if (!res[mask]) {
+                int excluded = __builtin_popcount(mask);
+                ans = min(ans, M - excluded);
+            }
+        }
+        return ans;
+    }
+};
+```
+
+# Leetcode Weekly Contest 529
+
+## Q2
+
+### Solution 1: greedy, maximal equal runs
+
+Scan the array with two pointers. For each right endpoint `j`, `i` is the start of the contiguous run of equal values ending at `j`. Keeping this run costs `i * nums[i]` to replace the prefix and `(N - j - 1) * nums[j]` to replace the suffix. For a fixed run value, extending the run cannot increase this cost, so considering its longest extent is sufficient. Skip the endpoint cases excluded by the condition and minimize the candidate cost.
+
+Time complexity: `O(N)`. Auxiliary space complexity: `O(1)`; the declared map is unused.
+
+It is a nice example of three algorithmic ideas:
+1. Greedy exchange arguments: Proving that complicated operation sequences are unnecessary.
+2. Run-length encoding: The answer depends on contiguous groups of equal values, not individual elements.
+3. Amortized analysis: Your nested while loop is actually linear time.
+
+```cpp
+using int64 = long long;
+const int64 INF = numeric_limits<int64>::max();
+class Solution {
+public:
+    int64 minCost(vector<int>& nums) {
+        int N = nums.size();
+        map<int, vector<int>> buckets;
+        int64 ans = INF;
+        for (int i = 0, j = 0; j < N; ++j) {
+            while (i < j && nums[i] != nums[j]) {
+                i++;
+            }
+            if (i == j && (i == 0 || i == N - 1)) continue;
+            int64 cand = 1LL * i * nums[i] + 1LL * (N - j - 1) * nums[j];
+            ans = min(ans, cand);
+        }
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: event simulation, min-heap
+
+Store the directed edges with their signal delays. A min-heap processes signal arrivals in chronological order, starting with an event at time zero for node `0`. Each arrival reduces the receiving node's remaining signal requirement. When that requirement is met for the first time, record the activation time and schedule one signal along each outgoing edge. Ignore later arrivals for an already activated node. Nodes that never receive enough signals retain activation time `-1`.
+
+For `N = n` and `M = edges.size()`, time complexity is `O(N + M * log(M + 2))` and space complexity is `O(N + M)`. Each node sends its outgoing signals at most once. The implementation modifies `requiredSignals` in place.
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    vector<int64> earliestActivationTimes(int n, vector<vector<int>>& edges, vector<int>& requiredSignals) {
+        vector<vector<pair<int, int>>> adj(n, vector<pair<int, int>>());
+        for (const auto &edge : edges) {
+            int u = edge[0], v = edge[1], d = edge[2];
+            adj[u].emplace_back(v, d);
+        }
+        vector<int64> ans(n, -1);
+        priority_queue<pair<int64, int>, vector<pair<int64, int>>, greater<pair<int64, int>>> minheap;
+        minheap.emplace(0, 0);
+        requiredSignals[0] = 1;
+        while (!minheap.empty()) {
+            auto [t, u] = minheap.top();
+            minheap.pop();
+            requiredSignals[u]--;
+            if (requiredSignals[u] > 0 || requiredSignals[u] < 0) continue;
+            ans[u] = t;
+            for (auto [v, w] : adj[u]) {
+                minheap.emplace(t + w, v);
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q4
+
+### Solution 1: dynamic programming, parity
+
+The two endpoints contribute the fixed cost `nums[0] + nums[N - 1]`. Among the interior elements, track the minimum sum of a selection with even cardinality in `even` and odd cardinality in `odd`. Initially, selecting nothing gives `even = 0`, while `odd` is unreachable. For each interior value, either skip it and retain the current parity, or select it and switch parity. Compute both transitions from the previous states and guard against adding to `INF`.
+
+Return the minimum even-cardinality interior cost plus the endpoint costs.
+
+Time complexity: `O(N)`. Space complexity: `O(1)`.
+
+The main algorithmic takeaway: Dijkstra is not fundamentally about finding paths. Its deeper idea is processing irreversible events in increasing order of time or cost. When the events have nonnegative delays and activation conditions are monotonic, that same technique can solve much richer propagation problems.
+
+```cpp
+using int64 = long long;
+const int64 INF = numeric_limits<int64>::max();
+class Solution {
+public:
+    int64 minCost(vector<int>& nums) {
+        int N = nums.size();
+        int64 even = 0, odd = INF;
+        for (int i = 1; i + 1 < N; ++i) {
+            int64 new_even = min(even, odd != INF ? odd + nums[i] : INF);
+            int64 new_odd = min(odd, even + nums[i]);
+            even = min(even, new_even);
+            odd = min(odd, new_odd);
+        }
+        return even + nums[0] + nums[N - 1];
+    }
+};
+```
