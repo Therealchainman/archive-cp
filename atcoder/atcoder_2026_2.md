@@ -1307,11 +1307,598 @@ signed main() {
 }
 ```
 
-##
+# Atcoder Beginner Contest 485
 
-### Solution 1: 
+[Problems](https://atcoder.jp/contests/abc485/tasks)
+
+## A - Same Side
+
+### Solution 1: sign check
 
 ```cpp
+#include <bits/stdc++.h>
+using namespace std;
 
+int a, b;
+
+void solve() {
+    cin >> a >> b;
+    if (a * b > 0) {
+        cout << "Yes" << "\n";
+    } else {
+        cout << "No" << "\n";
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
 ```
 
+## B - Faucets and Drains
+
+### Solution 1: grid scan, simulation
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int N, M;
+
+void solve() {
+    cin >> N >> M;
+    bool isDrain = true;
+    int ans = 0;
+    for (int i = 0; i < N; ++i) {
+        string s;
+        cin >> s;
+        if (all_of(s.begin(), s.end(), [](char c){ return c == 'x'; })) {
+            isDrain = false;
+            ans = i + 1;
+        }
+        for (int j = 0; j < M; ++j) {
+            if (isDrain && s[j] == 'x') {
+                ans = j + 1;
+            }
+        }
+    }
+    if (isDrain) {
+        cout << "Drain" << " " << ans << "\n";
+    } else {
+        cout << "Faucet" << " " << ans << "\n";
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## C - Different Neighbor
+
+### Solution 1: two directional scans, consecutive runs
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+const int INF = numeric_limits<int>::max();
+int N;
+vector<int> A, ans;
+
+void calc() {
+    int prevValue = A[0], cnt = -1;
+    for (int i = 0; i < N; ++i) {
+        if (A[i] != prevValue) {
+            cnt = 0;
+            prevValue = A[i];
+        }
+        if (cnt != -1) {
+            ans[i] = min(ans[i], ++cnt);
+        }
+    }
+}
+
+void solve() {
+    cin >> N;
+    A.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    ans.assign(N, INF);
+    calc();
+    reverse(A.begin(), A.end());
+    reverse(ans.begin(), ans.end());
+    calc();
+    reverse(ans.begin(), ans.end());
+    for (int i = 0; i < N; ++i) {
+        cout << ans[i] << " ";
+    }
+    cout << "\n";
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## D - ABC|ABC|ABC
+
+### Solution 1: prefix and suffix boundaries, two pointers, sliding window
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+using int64 = long long;
+
+int N;
+string S;
+
+void solve() {
+    cin >> N >> S;
+    int suffix = N - 1;
+    vector<bool> vis(3, false);
+    while (suffix >= 0) {
+        int idx = S[suffix] - 'A';
+        vis[idx] = true;
+        if (all_of(vis.begin(), vis.end(), [](bool b) { return b; })) break;
+        --suffix;
+    }
+    vis.assign(3, false);
+    int prefix = 0;
+    while (prefix < N && any_of(vis.begin(), vis.end(), [](bool b) { return !b; })) {
+        int idx = S[prefix] - 'A';
+        vis[idx] = true;
+        ++prefix;
+    }
+    int64 ans = 0;
+    vector<int> count(3, 0);
+    for (int i = prefix, j = prefix; i < suffix; ++i) {
+        while (j <= suffix && any_of(count.begin(), count.end(), [](int c) { return c == 0; })) {
+            int idx_j = S[j] - 'A';
+            ++count[idx_j];
+            ++j;
+        }
+        if (any_of(count.begin(), count.end(), [](int c) { return c == 0; })) break;
+        int idx_i = S[i] - 'A';
+        --count[idx_i];
+        ans += suffix - j + 1;
+    }
+    cout << ans << "\n";
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## E - Colorful Route
+
+### Solution 1: breadth-first search, incoming-color states
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int N, M;
+vector<vector<pair<int, int>>> adj;
+
+int bfs(int src, int dst) {
+    queue<pair<int, int>> q;
+    q.emplace(src, 0);
+    vector<int> firstColor(N, -1);
+    vector<bool> vis(N, false);
+    int step = 0;
+    while (!q.empty()) {
+        int sz = q.size();
+        while (sz--) {
+            auto [u, c] = q.front();
+            q.pop();
+            if (u == dst) return step;
+            if (firstColor[u] == -1) {
+                firstColor[u] = c;
+                for (auto [v, w] : adj[u]) {
+                    if (w == c) continue;
+                    q.emplace(v, w);
+                }
+            } else if (!vis[u] && firstColor[u] != c) {
+                vis[u] = true;
+                for (auto [v, w] : adj[u]) {
+                    if (w == c) continue;
+                    q.emplace(v, w);
+                }
+            }
+        }
+        ++step;
+    }
+    return -1;
+}
+
+void solve() {
+    cin >> N >> M;
+    adj.resize(N);
+    for (int i = 0; i < M; ++i) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        --u; --v;
+        adj[u].emplace_back(v, w);
+    }
+    int ans = bfs(0, N - 1);
+    cout << ans << "\n";
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## F - Big Bridge
+
+### Solution 1: incomplete implementation
+
+The local code only reads the input; the solution is unfinished.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int N, M;
+vector<pair<int, int>> A;
+
+void solve() {
+    cin >> N >> M;
+    A.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i].first >> A[i].second;
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+# Atcoder Beginner Contest 486
+
+[Problems](https://atcoder.jp/contests/abc486/tasks)
+
+## A - Phonetic Alphabet
+
+### Solution 1: character mapping
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+string S;
+
+void solve() {
+    cin >> N >> S;
+    for (char c : S) {
+        if (c == 'A') {
+            cout << "Alpha ";
+        } else if (c == 'B') {
+            cout << "Bravo ";
+        } else {
+            cout << "Charlie ";
+        }
+    }
+    cout << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## B - Player Substitution
+
+### Solution 1: simulation, membership array
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+const int MAXN = 101;
+int N, M;
+bool field[MAXN];
+
+void solve() {
+    cin >> N >> M;
+    for (int i = 0; i < N; ++i) {
+        int x;
+        cin >> x;
+        field[x] = true;
+    }
+    for (int i = 0; i < M; ++i) {
+        int x, y;
+        cin >> x >> y;
+        field[x] = false;
+        field[y] = true;
+    }
+    for (int i = 1; i < MAXN; ++i) {
+        if (field[i]) {
+            cout << i << " ";
+        }
+    }
+    cout << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## C - Skip Lighting
+
+### Solution 1: greedy, simulation
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+int N, K;
+string S;
+vector<bool> on;
+
+void solve() {
+    cin >> N >> K >> S;
+    on.assign(N, false);
+    int ans = 0;
+    for (int i = 0; i < N; ++i) {
+        if (S[i] == '.' || on[i]) continue;
+        ans++;
+        for (int j = i; j < N && S[j] == 'o' && !on[j]; j += K) {
+            on[j] = true;
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## D - Monsters
+
+### Solution 1: dynamic programming, minimum cost by level
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+using int64 = long long;
+
+const int64 INF = numeric_limits<int64>::max();
+int N;
+
+void solve() {
+    cin >> N;
+    vector<int64> dp(N, INF);
+    dp[0] = 0;
+    for (int i = 0; i < N - 1; ++i) {
+        int level, strength;
+        cin >> level >> strength;
+        level--;
+        for (int j = N - 1; j > level; --j) {
+            if (dp[j - 1] == INF) continue;
+            dp[j] = min(dp[j], dp[j - 1] + strength);
+        }
+    }
+    int64 ans = INF;
+    int level, strength;
+    cin >> level >> strength;
+    level--;
+    for (int j = level; j < N; ++j) {
+        if (dp[j] == INF) continue;
+        ans = min(ans, dp[j] + strength);
+    }
+    if (ans == INF) ans = -1;
+    cout << ans << "\n";
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## E - Increasing Walk
+
+### Solution 1: dynamic programming, sorting edges, batched equal-weight updates
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+using int64 = long long;
+
+int N, M;
+
+void solve() {
+    cin >> N >> M;
+    vector<int64> dp(N, 0), ndp(N, 0);
+    vector<tuple<int, int, int>> edges;
+    for (int i = 0; i < M; ++i) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        u--; v--;
+        edges.emplace_back(w, u, v);
+    }
+    sort(edges.begin(), edges.end());
+    int64 last_w = 0;
+    vector<int> nodes;
+    for (const auto &[w, u, v] : edges) {
+        if (w > last_w) {
+            for (int n : nodes) {
+                dp[n] = max(dp[n], ndp[n]);
+            }
+            nodes.clear();
+            last_w = w;
+        }
+        ndp[u] = max(ndp[u], dp[v] + w);
+        ndp[v] = max(ndp[v], dp[u] + w);
+        nodes.emplace_back(u);
+        nodes.emplace_back(v);
+    }
+    for (int n : nodes) {
+        dp[n] = max(dp[n], ndp[n]);
+    }
+    int64 ans = *max_element(dp.begin(), dp.end());
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## F - Increasing Diversity
+
+### Solution 1: greedy, stack, arithmetic progressions, binary search
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+using int64 = long long;
+using int128 = __int128_t;
+
+int N;
+int64 M;
+
+void solve() {
+    cin >> N >> M;
+    vector<pair<int64, int64>> items(N);
+    for (int i = 0; i < N; ++i) {
+        int a, b;
+        cin >> a >> b;
+        items[i] = {a, b};
+    }
+    sort(items.begin(), items.end());
+    vector<pair<int64, int64>> st;
+    vector<pair<int64, int64>> costs;
+    auto fill = [&](int64 pos, int64 k) {
+        while (k > 0 && !st.empty()) {
+            auto &[a, cnt] = st.back();
+
+            int64 take = min(k, cnt);
+            int64 cost = pos - a;
+
+            costs.emplace_back(cost, cost + take - 1);
+
+            pos += take;
+            k -= take;
+            cnt -= take;
+
+            if (cnt == 0)
+                st.pop_back();
+        }
+    };
+    int64 totalExtra = 0;
+    for (int i = 0; i < N; ++i) {
+        auto [a, b] = items[i];
+
+        if (b > 1) {
+            st.emplace_back(a, b - 1);
+            totalExtra += b - 1;
+        }
+
+        if (i + 1 < N) {
+            int64 gap = items[i + 1].first - a - 1;
+            fill(a + 1, gap);
+        } else {
+            fill(a + 1, totalExtra);
+        }
+    }
+    // Return {sum of costs <= x, number of costs <= x}.
+    auto calc = [&](int64 x) {
+        int128 sum = 0;
+        int64 cnt = 0;
+
+        for (auto [l, r] : costs) {
+            int64 t = min(r, x);
+
+            if (t < l)
+                continue;
+
+            int64 k = t - l + 1;
+
+            sum += (int128)(l + t) * k / 2;
+            cnt += k;
+        }
+
+        return make_pair(sum, cnt);
+    };
+
+    int64 lo = 0, hi = M;
+
+    while (lo < hi) {
+        int64 mid = lo + (hi - lo + 1) / 2;
+
+        if (calc(mid).first <= M)
+            lo = mid;
+        else
+            hi = mid - 1;
+    }
+
+    auto [spent, cnt] = calc(lo);
+
+    int64 remaining = M - (int64)spent;
+
+    int64 available = calc(lo + 1).second - cnt;
+
+    cnt += min(available, remaining / (lo + 1));
+
+    cout << N + cnt << '\n';
+
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```

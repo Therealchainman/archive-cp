@@ -1549,6 +1549,188 @@ public:
 };
 ```
 
+# Leetcode Weekly Contest 527
+
+## Q2
+
+### Solution 1: prefix matching, suffix frequency counts
+
+```cpp
+class Solution {
+public:
+    int countSuffix(vector<int>& nums, vector<int>& target) {
+        int N = nums.size();
+        map<int, int> delta_freq;
+        int diff = 0, ans = 0;
+        vector<bool> pref_match(N + 1, false);
+        pref_match[0] = true;
+        for (int i = 0; i < N && nums[i] == target[i]; ++i) {
+            pref_match[i + 1] = true;
+        }
+        for (int i = N - 1; i >= 0; --i) {
+            if (i + 1 < N && target[i] < target[i + 1]) {
+                break;
+            }
+            delta_freq[nums[i]]++;
+            if (delta_freq[nums[i]] == 1) {
+                diff++;
+            } else if (delta_freq[nums[i]] == 0) {
+                diff--;
+            }
+            delta_freq[target[i]]--;
+            if (delta_freq[target[i]] == -1) {
+                diff++;
+            } else if (delta_freq[target[i]] == 0) {
+                diff--;
+            }
+            if (diff == 0 && pref_match[i]) {
+                ans++;
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: tree dynamic programming, subtree sizes
+
+```cpp
+using int64 = long long;
+const int64 INF = numeric_limits<int64>::max();
+class Solution {
+private:
+    string colors;
+    vector<int> sz;
+    vector<int64> dp[3];
+    vector<vector<int>> adj;
+    void dfs(int u, int p = -1) {
+        sz[u] = 1;
+        int64 state1 = 0, state01 = 0;
+        for (int v : adj[u]) {
+            if (v == p) continue;
+            dfs(v, u);
+            state1 += dp[1][v];
+            state01 += min(dp[0][v], dp[1][v]);
+            sz[u] += sz[v];
+        }
+        // red root
+        int red_cost = colors[u] != 'R' ? sz[u] : 0;
+        int blue_cost = colors[u] != 'B' ? sz[u] : 0;
+        dp[0][u] = state01 + red_cost;
+        // entire subtree is blue
+        dp[1][u] = state1 + blue_cost;
+        // blue root, one red component
+        for (int v : adj[u]) {
+            if (v == p) continue;
+            int64 cand = min(dp[0][v], dp[2][v]) + state1 - dp[1][v] + blue_cost;
+            dp[2][u] = min(dp[2][u], cand);
+        }
+    }
+public:
+    int64 minCost(int n, string color, vector<vector<int>>& edges) {
+        colors = color;
+        for (int i = 0; i < 3; ++i) {
+            dp[i].assign(n, INF);
+        }
+        sz.assign(n, 0);
+        adj.assign(n, vector<int>());
+        for (const auto &edge : edges) {
+            int u = edge[0], v = edge[1];
+            adj[u].emplace_back(v);
+            adj[v].emplace_back(u);
+        }
+        dfs(0);
+        return min({dp[0][0], dp[1][0], dp[2][0]});
+    }
+};
+```
+
+## Q4
+
+### Solution 1: Z algorithm, sliding window, frequency counts
+
+```cpp
+template <typename T>
+vector<int> z_algorithm(const T& s) {
+    int n = s.size();
+    vector<int> z(n, 0);
+    int left = 0, right = 0;
+
+    for (int i = 1; i < n; ++i) {
+        if (i > right) {
+            left = right = i;
+
+            while (right < n && s[right - left] == s[right]) {
+                right++;
+            }
+
+            z[i] = right - left;
+            right--;
+        } else {
+            int k = i - left;
+
+            if (z[k] < right - i + 1) {
+                z[i] = z[k];
+            } else {
+                left = i;
+
+                while (right < n && s[right - left] == s[right]) {
+                    right++;
+                }
+
+                z[i] = right - left;
+                right--;
+            }
+        }
+    }
+
+    return z;
+}
+class Solution {
+public:
+    vector<int> countSuffix(vector<int>& nums, vector<int>& target) {
+        int N = nums.size(), M = target.size();
+        int K = M - N + 1;
+        vector<int> ans(K, 0);
+        vector<int> arr = nums;
+        arr.emplace_back(0);
+        arr.insert(arr.end(), target.begin(), target.end());
+        vector<int> z_arr = z_algorithm(arr);
+        map<int, int> delta_freq;
+        int diff = 0;
+        vector<int> dec(M, 1);
+        for (int j = 1; j < M; ++j) {
+            if (target[j - 1] >= target[j]) {
+                dec[j] = dec[j - 1] + 1;
+            }
+        }
+        auto update = [&](int x, int delta) {
+            diff -= (delta_freq[x] != 0);
+            delta_freq[x] += delta;
+            diff += (delta_freq[x] != 0);
+        };
+        for (int i = 0; i < N; ++i) {
+            update(nums[i], 1);
+            update(target[i], -1);
+        }
+        for (int k = 0; k < K; ++k) {
+            if (diff == 0) {
+                int pref_i = z_arr[N + 1 + k];
+                int suf_i = min(N, dec[N + k - 1]);
+                int hi = min(pref_i, N - 1);
+                int lo = N - suf_i;
+                ans[k] = max(0, hi - lo + 1);
+            }
+            update(target[k], 1);
+            if (N + k < M) update(target[N + k], -1);
+        }
+        return ans;
+    }
+};
+```
+
 # Leetcode Weekly Contest 528
 
 ##

@@ -805,25 +805,402 @@ void solve() {
 }
 ```
 
-### Part 2: 
+### Part 2: coordinate compression, flood fill, 2D prefix sums, rectangle enumeration
 
 ```cpp
+#include <bits/stdc++.h>
+using namespace std;
+using int64 = long long;
 
+const int RED = 2, GREEN = 3, EXTERIOR = 1;
+int R, C;
+vector<pair<int, int>> points;
+vector<int> X, Y;
+vector<vector<int>> grid;
+
+regex pointRegex(R"((\d+),(\d+))");
+
+// how to get value from X or Y given the index
+// X[i] gives the i-th unique x-coordinate
+// Y[i] gives the i-th unique y-coordinate
+
+
+int query(const vector<vector<int>> &ps, int r1, int c1, int r2, int c2) {
+    if (r1 > r2 || c1 > c2) return 0;
+    return ps[r2 + 1][c2 + 1] - ps[r1][c2 + 1] - ps[r2 + 1][c1] + ps[r1][c1];
+}
+
+bool inbounds(int r, int c) {
+    return r >= 0 && r < R && c >= 0 && c < C;
+}
+
+void solve() {
+    points.clear();
+    string line;
+    while (getline(cin, line)) {
+        smatch match;
+        if (regex_match(line, match, pointRegex)) {
+            int64 x = stoi(match[1]), y = stoi(match[2]);
+            points.emplace_back(x, y);
+            X.emplace_back(x);
+            X.emplace_back(x + 1);
+            Y.emplace_back(y);
+            Y.emplace_back(y + 1);
+        }
+    }
+    int N = points.size();
+    int64 ans = 0;
+    X.emplace_back(*min_element(X.begin(), X.end()) - 1);
+    Y.emplace_back(*min_element(Y.begin(), Y.end()) - 1);
+    sort(X.begin(), X.end());
+    sort(Y.begin(), Y.end());
+    X.erase(unique(X.begin(), X.end()), X.end());
+    Y.erase(unique(Y.begin(), Y.end()), Y.end());
+    R = X.size(), C = Y.size();
+    grid.assign(R, vector<int>(C, 0));
+    for (int i = 0; i < N; ++i) {
+        auto [x, y] = points[i];
+        int r = lower_bound(X.begin(), X.end(), x) - X.begin();
+        int c = lower_bound(Y.begin(), Y.end(), y) - Y.begin();
+        auto [nx, ny] = points[(i + 1) % N];
+        int pr = lower_bound(X.begin(), X.end(), nx) - X.begin();
+        int pc = lower_bound(Y.begin(), Y.end(), ny) - Y.begin();
+        // connect the previous point to the current point
+        for (int rr = min(pr, r); rr <= max(pr, r); ++rr) {
+            for (int cc = min(pc, c); cc <= max(pc, c); ++cc) {
+                grid[rr][cc] = GREEN;
+            }
+        }
+    }
+    for (auto [x, y] : points) {
+        int r = lower_bound(X.begin(), X.end(), x) - X.begin();
+        int c = lower_bound(Y.begin(), Y.end(), y) - Y.begin();
+        grid[r][c] = RED;
+    }
+    queue<pair<int, int>> q;
+    q.emplace(0, 0);
+    grid[0][0] = EXTERIOR;
+    while (!q.empty()) {
+        auto [r, c] = q.front();
+        q.pop();
+        for (int dr = -1; dr <= 1; ++dr) {
+            for (int dc = -1; dc <= 1; ++dc) {
+                if (abs(dr) + abs(dc) != 1) continue;
+                int nr = r + dr, nc = c + dc;
+                if (!inbounds(nr, nc)) continue;
+                if (grid[nr][nc] != 0) continue;
+                grid[nr][nc] = EXTERIOR;
+                q.emplace(nr, nc);
+            }
+        }
+    }
+    vector<vector<int>> ps(R + 1, vector<int>(C + 1, 0));
+    for (int r = 1; r <= R; r++) {
+        for (int c = 1; c <= C; c++) {
+            ps[r][c] = ps[r - 1][c] + ps[r][c - 1] - ps[r - 1][c - 1] + (grid[r - 1][c - 1] == EXTERIOR);
+        }
+    }
+    for (int i = 0; i < N; ++i) {
+        for (int j = i + 1; j < N; ++j) {
+            auto [x1, y1] = points[i];
+            auto [x2, y2] = points[j];
+            int r1 = lower_bound(X.begin(), X.end(), x1) - X.begin();
+            int c1 = lower_bound(Y.begin(), Y.end(), y1) - Y.begin();
+            int r2 = lower_bound(X.begin(), X.end(), x2) - X.begin();
+            int c2 = lower_bound(Y.begin(), Y.end(), y2) - Y.begin();
+            int rmin = min(r1, r2), rmax = max(r1, r2);
+            int cmin = min(c1, c2), cmax = max(c1, c2);
+            int exteriorCount = query(ps, rmin, cmin, rmax, cmax);
+            if (exteriorCount > 0) continue;
+            int64 cand = (1LL + abs(x1 - x2)) * (1LL + abs(y1 - y2));
+            ans = max(ans, cand);
+        }
+    }
+    cout << ans << "\n";
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
 
 ## Day 10
 
-### Part 1: 
+### Part 1: breadth-first search, bitmask, shortest path
 
 ```cpp
+#include <bits/stdc++.h>
+using namespace std;
 
+const int INF = numeric_limits<int>::max();
+struct Machine {
+    int size, lightMask;
+    vector<vector<int>> buttons;
+    vector<int> joltage;
+    Machine() : size(0), lightMask(0) {}
+};
+
+vector<int> parse_numbers(string text) {
+    replace(text.begin(), text.end(), ',', ' ');
+    stringstream ss(text);
+
+    vector<int> numbers;
+    int value;
+    while (ss >> value) {
+        numbers.emplace_back(value);
+    }
+    return numbers;
+}
+
+int bfs(const Machine &machine) {
+    int N = machine.size;
+    int endMask = 1 << N;
+    vector<bool> vis(endMask, false);
+    queue<int> q;
+    q.emplace(0);
+    vis[0] = true;
+    int step = 0;
+    while (!q.empty()) {
+        int sz = q.size();
+        while (sz--) {
+            int mask = q.front();
+            q.pop();
+            if (mask == machine.lightMask) {
+                return step;
+            }
+            for (const auto &button : machine.buttons) {
+                int newMask = mask;
+                for (int i : button) {
+                    newMask ^= (1 << i);
+                }
+                if (!vis[newMask]) {
+                    vis[newMask] = true;
+                    q.emplace(newMask);
+                }
+            }
+        }
+        step++;
+    }
+    return -1;
+}
+
+void solve() {
+    vector<Machine> machines;
+    string line;
+    while (getline(cin, line)) {
+        Machine machine;
+        int left = line.find('[');
+        int right = line.find(']');
+        string lights = line.substr(left + 1, right - left - 1);
+        int n = lights.size();
+        for (int i = 0; i < n; i++) {
+            if (lights[i] == '#') {
+                machine.lightMask |= (1 << i);
+            }
+        }
+        machine.size = n;
+        int pos = right + 1;
+        while ((left = line.find('(', pos)) != string::npos) {
+            right = line.find(')', left);
+            machine.buttons.emplace_back(parse_numbers(line.substr(left + 1, right - left - 1)));
+            pos = right + 1;
+        }
+        left = line.find('{');
+        right = line.find('}', left);
+        machine.joltage = parse_numbers(line.substr(left + 1, right - left - 1));
+        machines.emplace_back(machine);
+    }
+    int ans = 0;
+    for (const auto &machine : machines) {
+        ans += bfs(machine);
+    }
+    cout << ans << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
-### Part 2: 
+### Part 2: integer linear programming, SCIP
+
+Requires the SCIP headers and library. Each button has a nonnegative integer press count; equality constraints enforce the target joltage, and the objective minimizes the total number of presses.
 
 ```cpp
+#include <bits/stdc++.h>
+#include <scip/scip.h>
+#include <scip/scipdefplugins.h>
+#include <scip/cons_linear.h>
+using namespace std;
 
+const int INF = numeric_limits<int>::max();
+struct Machine {
+    int size, lightMask;
+    vector<vector<int>> buttons;
+    vector<int> joltage;
+    Machine() : size(0), lightMask(0) {}
+};
+
+vector<int> parse_numbers(string text) {
+    replace(text.begin(), text.end(), ',', ' ');
+    stringstream ss(text);
+
+    vector<int> numbers;
+    int value;
+    while (ss >> value) {
+        numbers.emplace_back(value);
+    }
+    return numbers;
+}
+
+int calc(const Machine &machine) {
+    int N = machine.joltage.size();
+    int B = machine.buttons.size();
+
+    SCIP* scip = nullptr;
+
+    // Initialize SCIP.
+    SCIP_CALL_ABORT(SCIPcreate(&scip));
+    SCIP_CALL_ABORT(SCIPincludeDefaultPlugins(scip));
+    SCIP_CALL_ABORT(SCIPcreateProbBasic(scip, "Factory"));
+
+    // Disable solver logging.
+    SCIP_CALL_ABORT(SCIPsetIntParam(
+        scip, "display/verblevel", 0
+    ));
+
+    // Minimize the objective function.
+    SCIP_CALL_ABORT(SCIPsetObjsense(
+        scip, SCIP_OBJSENSE_MINIMIZE
+    ));
+
+    // Create integer decision variables.
+    vector<SCIP_VAR*> x(B, nullptr);
+
+    for (int j = 0; j < B; j++) {
+        SCIP_CALL_ABORT(SCIPcreateVarBasic(
+            scip,
+            &x[j],
+            ("x" + to_string(j)).c_str(),
+            0.0,                  // Lower bound
+            SCIPinfinity(scip),   // Upper bound
+            1.0,                  // Objective coefficient
+            SCIP_VARTYPE_INTEGER
+        ));
+
+        SCIP_CALL_ABORT(SCIPaddVar(scip, x[j]));
+    }
+
+    // Create one equality constraint per counter.
+    for (int i = 0; i < N; i++) {
+        SCIP_CONS* cons = nullptr;
+
+        SCIP_CALL_ABORT(SCIPcreateConsBasicLinear(
+            scip,
+            &cons,
+            ("counter_" + to_string(i)).c_str(),
+            0,
+            nullptr,
+            nullptr,
+            machine.joltage[i],   // Left-hand side
+            machine.joltage[i]    // Right-hand side
+        ));
+
+        // Add buttons that increment this counter.
+        for (int j = 0; j < B; j++) {
+            for (int k : machine.buttons[j]) {
+                if (k == i) {
+                    SCIP_CALL_ABORT(SCIPaddCoefLinear(
+                        scip, cons, x[j], 1.0
+                    ));
+                }
+            }
+        }
+
+        SCIP_CALL_ABORT(SCIPaddCons(scip, cons));
+        SCIP_CALL_ABORT(SCIPreleaseCons(scip, &cons));
+    }
+
+    // Solve the optimization problem.
+    SCIP_CALL_ABORT(SCIPsolve(scip));
+
+    SCIP_SOL* sol = SCIPgetBestSol(scip);
+    int result = -1;
+
+    if (SCIPgetStatus(scip) == SCIP_STATUS_OPTIMAL
+        && sol != nullptr) {
+        result = llround(SCIPgetSolOrigObj(scip, sol));
+    }
+
+    // Release variables.
+    for (int j = 0; j < B; j++) {
+        SCIP_CALL_ABORT(SCIPreleaseVar(scip, &x[j]));
+    }
+
+    // Free SCIP.
+    SCIP_CALL_ABORT(SCIPfree(&scip));
+
+    return result;
+}
+
+void solve() {
+    vector<Machine> machines;
+    string line;
+    while (getline(cin, line)) {
+        Machine machine;
+        int left = line.find('[');
+        int right = line.find(']');
+        string lights = line.substr(left + 1, right - left - 1);
+        int n = lights.size();
+        for (int i = 0; i < n; i++) {
+            if (lights[i] == '#') {
+                machine.lightMask |= (1 << i);
+            }
+        }
+        machine.size = n;
+        int pos = right + 1;
+        while ((left = line.find('(', pos)) != string::npos) {
+            right = line.find(')', left);
+            machine.buttons.emplace_back(parse_numbers(line.substr(left + 1, right - left - 1)));
+            pos = right + 1;
+        }
+        left = line.find('{');
+        right = line.find('}', left);
+        machine.joltage = parse_numbers(line.substr(left + 1, right - left - 1));
+        machines.emplace_back(machine);
+    }
+    int ans = 0;
+    for (const auto &machine : machines) {
+        ans += calc(machine);
+    }
+    cout << ans << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
 
@@ -962,16 +1339,74 @@ void solve() {
 
 ## Day 12
 
-### Part 1: 
+### Part 1: area check, counting
+
+This implementation counts regions whose area is at least nine times the total number of presents; it does not search for a packing.
 
 ```cpp
+#include <bits/stdc++.h>
+using namespace std;
 
-```
 
-### Part 2: 
+struct Region {
+    int width, height;
+    vector<int> counts;
+};
 
-```cpp
+vector<vector<string>> shapes;
+vector<Region> regions;
 
+void solve() {
+    string line;
+    int id = -1;
+
+    while (getline(cin, line)) {
+        if (line.find('x') != string::npos) {
+            // Region definition: 12x5: 1 0 1 0 2 2
+            Region region;
+            char x, colon;
+
+            stringstream ss(line);
+            ss >> region.width >> x >> region.height >> colon;
+
+            int count;
+            while (ss >> count) {
+                region.counts.emplace_back(count);
+            }
+
+            regions.emplace_back(region);
+        } else if (line.back() == ':') {
+            // Shape identifier: 0:
+            id = stoi(line);
+            shapes.resize(max<int>(shapes.size(), id + 1));
+        } else {
+            // Shape row: ##.
+            shapes[id].emplace_back(line);
+        }
+    }
+    int ans = 0;
+    for (const auto &region : regions) {
+        int total_area = region.width * region.height;
+        int sum_counts = accumulate(region.counts.begin(), region.counts.end(), 0);
+        if (9 * sum_counts > total_area) {
+            continue;
+        }
+        ans++;
+    }
+    cout << ans << "\n";
+}
+
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
 
