@@ -278,3 +278,315 @@ public:
     }
 };
 ```
+
+# Leetcode Biweekly Contest 197
+
+## Q1
+
+### Solution 1: simulation
+
+```cpp
+class Solution {
+public:
+    int candyDistribution(int numAdults, int numChildren) {
+        numChildren++;
+        int ans = -5;
+        while (numChildren > 0) {
+            ans += 5;
+            int x = min(8, numChildren), y = min(4, numAdults);
+            numChildren -= x;
+            numAdults -= y;
+            int rem = 12 - x - y;
+            if (numChildren > 0) {
+                numChildren -= rem;
+            } else {
+                numAdults -= rem;
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q2
+
+### Solution 1: string parsing, Caesar cipher
+
+```cpp
+class Solution {
+public:
+    string decryptMessage(string s) {
+        int N = s.size();
+        istringstream iss(s);
+        string token, ans;
+        while (iss >> token) {
+            int pos = token.find('#');
+            int x = stoi(token.substr(pos + 1));
+            x %= 26;
+            string cand = token.substr(0, pos);
+            for (char &ch : cand) {
+                int ch_int = ch - 'a';
+                ch_int -= x;
+                if (ch_int < 0) ch_int += 26;
+                ch = 'a' + ch_int;
+            }
+            ans += cand + " ";
+        }
+        ans.pop_back();
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: sorting, prefix sums, swaps
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    vector<int> rearrangeArray(vector<int>& nums, int64 k) {
+        int N = nums.size();
+        sort(nums.begin(), nums.end());
+        int64 psum = 0;
+        for (int i = 0; i < N; ++i) {
+            psum += nums[i];
+            if (i + 1 < N && psum == k) {
+                if (nums[i] != nums[i + 1]) {
+                    swap(nums[i], nums[i + 1]);
+                    return nums;
+                }
+                if (nums[0] != nums[i]) {
+                    swap(nums[0], nums[i]);
+                    swap(nums[i], nums[i + 1]);
+                    return nums;
+                }
+                if (nums[i + 1] != nums[N - 1]) {
+                    swap(nums[i + 1], nums[N - 1]);
+                    swap(nums[i], nums[i + 1]);
+                    return nums;
+                }
+                return {};
+            }
+        }
+        if (psum != k) return nums;
+        return {};
+    }
+};
+```
+
+## Q4
+
+### Solution 1: prefix/suffix dynamic programming, subset sums
+
+```cpp
+class Solution {
+public:
+    int longestMirrorSubsequence(vector<int>& nums) {
+        int N = nums.size();
+        int H = N / 2;
+        int MAXK = 0;
+        for (int &x : nums) {
+            x += 20;
+            MAXK += x;
+        }
+        MAXK /= 2;
+        vector<vector<vector<bool>>> dp(N + 1, vector<vector<bool>>(H + 1, vector<bool>(MAXK + 1, false)));
+        dp[0][0][0] = true;
+        for (int i = 0; i < N; ++i) {
+            int x = nums[i];
+            for (int j = 0; j <= min(i, H); ++j) {
+                for (int k = MAXK; k >= 0; --k) {
+                    // skip
+                    dp[i + 1][j][k] = dp[i + 1][j][k] || dp[i][j][k];
+                    // take
+                    if (j < H && k >= x) {
+                        dp[i + 1][j + 1][k] = dp[i + 1][j + 1][k] || dp[i][j][k - x];
+                    }
+                }
+            }
+        }
+        vector<vector<vector<bool>>> dp1(N + 1, vector<vector<bool>>(H + 1, vector<bool>(MAXK + 1, false)));
+        dp1[N][0][0] = true;
+        for (int i = N - 1; i > 0; --i) {
+            int x = nums[i];
+            for (int j = 0; j <= min(N - i - 1, H); ++j) {
+                for (int k = MAXK; k >= 0; --k) {
+                    // skip
+                    dp1[i][j][k] = dp1[i][j][k] || dp1[i + 1][j][k];
+                    // take
+                    if (j < H && k >= x) {
+                        dp1[i][j + 1][k] = dp1[i][j + 1][k] || dp1[i + 1][j][k - x];
+                    }
+                }
+            }
+        }
+        int ans = 1;
+        for (int i = 0; i <= N; ++i) {
+            for (int j = 0; j <= min(i, H); ++j) {
+                for (int k = 0; k <= MAXK; ++k) {
+                    // even length
+                    bool cand1 = dp[i][j][k] && dp1[i][j][k];
+                    if (cand1) {
+                        ans = max(ans, 2 * j);
+                    }
+                    // odd length
+                    if (i == N) continue;
+                    bool cand2 = dp[i][j][k] && dp1[i + 1][j][k];
+                    if (cand2) {
+                        ans = max(ans, 2 * j + 1);
+                    }
+                }
+            }
+        }
+        return ans;
+    }
+};
+```
+
+# Leetcode Weekly Contest 451
+
+## Q1
+
+### Solution 1: greedy, arithmetic
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    int64 minCuttingCost(int n, int m, int k) {
+        return 1LL * k * max(0, n - k) + 1LL * k * max(0, m - k);
+    }
+};
+```
+
+## Q2
+
+### Solution 1: stack, simulation
+
+```cpp
+class Solution {
+public:
+    string resultingString(string s) {
+        int N = s.size();
+        stack<int> stk;
+        for (int i = 0; i < N; ++i) {
+            int j = !stk.empty() ? stk.top() : -1;
+            int delta = j != -1 ? abs(s[i] - s[j]) : 26;
+            if (delta == 1 || delta == 25) {
+                stk.pop();
+                continue;
+            }
+            stk.emplace(i);
+        }
+        string ans;
+        while (!stk.empty()) {
+            ans += s[stk.top()];
+            stk.pop();
+        }
+        reverse(ans.begin(), ans.end());
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: tree dynamic programming, knapsack
+
+```cpp
+class Solution {
+private:
+    int MAXB;
+    vector<int> future, present;
+    vector<vector<int>> dp[2], adj;
+    void dfs(int u) {
+        // no discount
+        int c1 = this -> present[u];
+        int p1 = this -> future[u] - c1;
+        vector<int> dp1(MAXB + 1, p1);
+        // discount
+        int c2 = c1 / 2;
+        int p2 = this -> future[u] - c2;
+        vector<int> dp2(MAXB + 1, p2);
+        // skip
+        vector<int> dp3(MAXB + 1, 0);
+        int x3 = 0;
+        for (int v : adj[u]) {
+            dfs(v);
+            for (int i = MAXB; i >= 0; --i) {
+                for (int j = 0; j <= i; ++j) {
+                    dp3[i] = max(dp3[i], dp3[i - j] + dp[0][v][j]);
+                    if (i - j >= c1) {
+                        dp1[i] = max(dp1[i], dp1[i - j] + dp[1][v][j]);
+                    }
+                    if (i - j >= c2) {
+                        dp2[i] = max(dp2[i], dp2[i - j] + dp[1][v][j]);
+                    }
+                }
+            }
+        }
+        for (int i = 0; i <= MAXB; ++i) {
+            dp[0][u][i] = dp3[i];
+            dp[1][u][i] = dp3[i];
+            if (i >= c1) dp[0][u][i] = max(dp[0][u][i], dp1[i]);
+            if (i >= c2) dp[1][u][i] = max(dp[1][u][i], dp2[i]);
+        }
+    }
+public:
+    int maxProfit(int n, vector<int>& present, vector<int>& future, vector<vector<int>>& hierarchy, int budget) {
+        MAXB = budget;
+        for (int i = 0; i < 2; ++i) {
+            dp[i].assign(n, vector<int>(MAXB + 1, 0));
+        }
+        this -> present = present;
+        this -> future = future;
+        adj.assign(n, vector<int>());
+        for (const auto &edge : hierarchy) {
+            int u = edge[0], v = edge[1];
+            u--, v--;
+            adj[u].emplace_back(v);
+        }
+        dfs(0);
+        return dp[0][0][MAXB];
+    }
+};
+```
+
+## Q4
+
+### Solution 1: interval dynamic programming, suffix dynamic programming
+
+```cpp
+class Solution {
+public:
+    string lexicographicallySmallestString(string s) {
+        int N = s.size();
+        vector<vector<bool>> dp(N, vector<bool>(N, false));
+        auto can_remove = [&](int l, int r) {
+            return l > r || dp[l][r];
+        };
+        for (int len = 2; len <= N; len += 2) {
+            for (int l = 0; l + len - 1 < N; ++l) {
+                int r = l + len - 1;
+                for (int i = l + 1; i < N; i += 2) {
+                    int delta = abs(s[i] - s[l]);
+                    bool consecutive = delta == 1 || delta == 25;
+                    if (consecutive && can_remove(l + 1, i - 1) && can_remove(i + 1, r)) {
+                        dp[l][r] = true;
+                    }
+                }
+            }
+        }
+        vector<string> ans(N + 1, "");
+        for (int i = N - 1; i >= 0; --i) {
+            ans[i] = s[i] + ans[i + 1];
+            for (int j = i + 1; j < N; j += 2) {
+                if (dp[i][j]) ans[i] = min(ans[i], ans[j + 1]);
+            }
+        }
+        return ans[0];
+    }
+};
+```
