@@ -105,6 +105,200 @@ public:
 };
 ```
 
+# Leetcode Weekly Contest 531
+
+## Q2
+
+### Solution 1: multi-source breadth-first search, bitmasks
+
+Initialize the BFS queue with every boundary cell whose direction mask has an opening to the outside. These cells are reachable in one step. Process the queue level by level, following the outgoing directions in each cell's mask and marking newly reached cells as visited. The first level that reaches the target gives the minimum number of steps; return `-1` if the queue becomes empty first.
+
+Time complexity: `O(R * C)`. Auxiliary space complexity: `O(R * C)`.
+
+```cpp
+class Solution {
+public:
+    int minStepsToTarget(vector<vector<int>>& grid, vector<int>& target) {
+        int R = grid.size(), C = grid[0].size();
+        int tr = target[0], tc = target[1];
+        vector<vector<bool>> vis(R, vector<bool>(C, false));
+        queue<pair<int, int>> q;
+        auto in_bounds = [&](int r, int c) {
+            return r >= 0 && r < R && c >= 0 && c < C;
+        };
+        for (int r = 0; r < R; ++r) {
+            for (int c = 0; c < C; ++c) {
+                int mask = grid[r][c];
+                for (int dr = -1; dr <= 1; ++dr) {
+                    for (int dc = -1; dc <= 1; ++dc) {
+                        if (abs(dr) + abs(dc) != 1) continue;
+                        int nr = r + dr, nc = c + dc;
+                        if (nr < 0 && (mask & 1)) {
+                            q.emplace(r, c);
+                            vis[r][c] = true;
+                        } else if (nr >= R && ((mask >> 2) & 1)) {
+                            q.emplace(r, c);
+                            vis[r][c] = true;
+                        } else if (nc < 0 && ((mask >> 3) & 1)) {
+                            q.emplace(r, c);
+                            vis[r][c] = true;
+                        } else if (nc >= C && ((mask >> 1) & 1)) {
+                            q.emplace(r, c);
+                            vis[r][c] = true;
+                        }
+                    }
+                }
+            }
+        }
+        int ans = 0;
+        while (!q.empty()) {
+            ans++;
+            int sz = q.size();
+            while (sz--) {
+                auto [r, c] = q.front();
+                q.pop();
+                if (r == tr && c == tc) {
+                    return ans;
+                }
+                int mask = grid[r][c];
+                for (int dr = -1; dr <= 1; ++dr) {
+                    for (int dc = -1; dc <= 1; ++dc) {
+                        if (abs(dr) + abs(dc) != 1) continue;
+                        int nr = r + dr, nc = c + dc;
+                        if (!in_bounds(nr, nc)) continue;
+                        if (vis[nr][nc]) continue;
+                        bool up = dr == -1 && (mask & 1);
+                        bool right = dc == 1 && ((mask >> 1) & 1);
+                        bool down = dr == 1 && ((mask >> 2) & 1);
+                        bool left = dc == -1 && ((mask >> 3) & 1);
+                        if (up || right || down || left) {
+                            q.emplace(nr, nc);
+                            vis[nr][nc] = true;
+                        }
+                    }
+                }
+            }
+        }
+        return -1;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: coordinate compression, connected components, depth-first search
+
+Compress the distinct values into vertex indices. Connect the values at every pair of mirrored positions: these values must eventually become equal. Consequently, all values in a connected component must be merged into one value. A component with `K` distinct values needs `K - 1` operations. Use DFS to count each component's vertices and sum these contributions.
+
+Time complexity: `O(N log N)` for sorting and coordinate lookups; graph construction and traversal take `O(N)`. Auxiliary space complexity: `O(N)`, including the recursion stack.
+
+```cpp
+class Solution {
+private:
+    vector<bool> vis;
+    vector<vector<int>> adj;
+    int M;
+    int dfs(int u) {
+        if (vis[u]) return 0;
+        vis[u] = true;
+        int res = 1;
+        for (int v : adj[u]) {
+            res += dfs(v);
+        }
+        return res;
+    }
+public:
+    int minOperations(vector<int>& nums) {
+        int N = nums.size();
+        vector<int> arr(nums.begin(), nums.end());
+        sort(arr.begin(), arr.end());
+        arr.erase(unique(arr.begin(), arr.end()), arr.end());
+        M = arr.size();
+        auto get_index = [&](int val) {
+            int idx = lower_bound(arr.begin(), arr.end(), val) - arr.begin();
+            return idx;
+        };
+        adj.assign(M, vector<int>());
+        for (int i = 0; i < N / 2; ++i) {
+            int u = get_index(nums[i]), v = get_index(nums[N - i - 1]);
+            adj[u].emplace_back(v);
+            adj[v].emplace_back(u);
+        }
+        int ans = 0;
+        vis.assign(M, false);
+        for (int i = 0; i < M; ++i) {
+            if (vis[i]) continue;
+            int cand = dfs(i) - 1;
+            ans += cand;
+        }
+        return ans;
+    }
+};
+```
+
+## Q4
+
+### Solution 1: Dijkstra's algorithm, permutation states, bitmasks
+
+Represent a permutation by the position of each value, packing each position into three bits. Reversing a prefix ending at index `p` changes every position `po <= p` into `p - po`, while other positions stay unchanged. This produces an edge with the corresponding reversal cost. Run Dijkstra's algorithm over these states, finalizing each state when it is first removed from the min-heap. The target has every value at its matching index; return its finalized cost, or `-1` if it is unreachable.
+
+Let `S` be the number of reachable permutation states (`S <= N!`) and `M = pre.size()`. Each finalized state generates `M` transitions, each taking `O(N)` time to encode. Time complexity: `O(N + S * M * (N + log(1 + S * M)))`. Auxiliary space complexity: `O(N + S * (M + 1))`, including duplicate heap entries.
+
+```cpp
+class Solution {
+public:
+    int sortArray(vector<int>& nums, vector<int>& pre, vector<int>& cost) {
+        int N = nums.size(), M = pre.size();
+        vector<int> pos(N, 0);
+        for (int i = 0; i < N; ++i) {
+            pos[nums[i]] = i;
+        }
+        int smask = 0;
+        for (int i = N - 1; i >= 0; --i) {
+            smask = (smask << 3) | pos[i];
+        }
+        int target = 0;
+        for (int i = 0; i < N; ++i) {
+            target |= i << (3 * i);
+        }
+        auto check = [&N](int mask) {
+            for (int i = 0; i < N; ++i) {
+                int p = (mask >> (3 * i)) & 7;
+                if (p != i) return false;
+            }
+            return true;
+        };
+        priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> minheap;
+        minheap.emplace(0, smask);
+        set<int> seen; // optimize if needed
+        while (!minheap.empty()) {
+            auto [c, mask] = minheap.top();
+            minheap.pop();
+            if (seen.find(mask) != seen.end()) {
+                continue;
+            }
+            seen.emplace(mask);
+            if (mask == target) {
+                return c;
+            }
+            for (int i = 0; i < M; ++i) {
+                int p = pre[i] - 1;
+                int new_mask = 0;
+                for (int j = 0; j < N; ++j) {
+                    int po = (mask >> (3 * j)) & 7;
+                    if (po <= p) {
+                        po = p - po;
+                    }
+                    new_mask |= po << (3 * j);
+                }
+                minheap.emplace(c + cost[i], new_mask);
+            }
+        }
+        return -1;
+    }
+};
+```
+
 # Leetcode Weekly Contest 530
 
 ## Q2
