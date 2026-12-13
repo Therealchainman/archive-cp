@@ -1902,3 +1902,762 @@ int main() {
     return 0;
 }
 ```
+
+# Atcoder Beginner Contest 487
+
+[Contest problems](https://atcoder.jp/contests/abc487/tasks)
+
+## A - Inch
+
+### Solution 1: integer comparison
+
+Compare `254 * A` and `100 * B` to convert inches to centimeters with integer arithmetic. Time and space are both `O(1)`.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+void solve() {
+    int a, b;
+    cin >> a >> b;
+    cout << (254 * a > 100 * b ? 'A' : 'B') << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## B - D/vided by 2
+
+### Solution 1: geometric series, simulation
+
+The sum approaches `2A`, so a target of `2A` or more is impossible. Otherwise, keep adding slices until the sum reaches `B`. With integer inputs the positive gap `2A - B` is at least one, so the simulation takes `O(log A)` time and `O(1)` space.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+void solve() {
+    long double a, b;
+    cin >> a >> b;
+    if (b >= 2 * a) {
+        cout << -1 << '\n';
+        return;
+    }
+
+    long double total = 0;
+    int slices = 0;
+    while (total < b) {
+        total += a;
+        a /= 2;
+        ++slices;
+    }
+    cout << slices << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## C - Melonpan
+
+### Solution 1: breadth-first search, checkerboard parity
+
+Every move flips the parity of `r + c`, so a cell's coordinates determine whether the next cell must be softer or harder. Run BFS over those directed moves. The first visit to the destination gives the minimum number of cells eaten, counting the starting cell. Time and space are both `O(N^2)`.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+void solve() {
+    int n;
+    cin >> n;
+    vector<vector<int>> hardness(n, vector<int>(n));
+    for (auto &row : hardness) {
+        for (int &value : row) cin >> value;
+    }
+
+    const int dr[] = {-1, 1, 0, 0};
+    const int dc[] = {0, 0, -1, 1};
+    vector<vector<int>> distance(n, vector<int>(n));
+    queue<pair<int, int>> pending;
+    distance[0][0] = 1;
+    pending.emplace(0, 0);
+
+    while (!pending.empty()) {
+        auto [r, c] = pending.front();
+        pending.pop();
+        if (r == n - 1 && c == n - 1) {
+            cout << distance[r][c] << '\n';
+            return;
+        }
+
+        for (int d = 0; d < 4; ++d) {
+            int nr = r + dr[d], nc = c + dc[d];
+            if (nr < 0 || nr >= n || nc < 0 || nc >= n) continue;
+            if (distance[nr][nc] != 0) continue;
+            if ((r + c) % 2 == 0 && hardness[nr][nc] >= hardness[r][c]) continue;
+            if ((r + c) % 2 == 1 && hardness[nr][nc] <= hardness[r][c]) continue;
+            distance[nr][nc] = distance[r][c] + 1;
+            pending.emplace(nr, nc);
+        }
+    }
+    cout << -1 << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## D - Two stamps
+
+### Solution 1: lexicographic extremes, sorted set union
+
+Translation preserves lexicographic order. The smallest target cell must be the smallest stamp cell plus one offset, and the largest target cell must be the largest stamp cell plus the other offset. If one translated stamp provides both extremes, the offsets coincide and any distinct translation must extend beyond one extreme. Compute the two offsets and check that their union equals the target. Sorting takes `O(N log N + M log M)` time, and the sorted union takes `O(N + M)` space and linear time.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+using Point = pair<int, int>;
+
+void solve() {
+    int n, m;
+    cin >> n >> m;
+    vector<Point> stamp(n), target(m);
+    for (auto &[r, c] : stamp) cin >> r >> c;
+    for (auto &[r, c] : target) cin >> r >> c;
+    sort(stamp.begin(), stamp.end());
+    sort(target.begin(), target.end());
+
+    Point first = {
+        target.front().first - stamp.front().first,
+        target.front().second - stamp.front().second
+    };
+    Point last = {
+        target.back().first - stamp.back().first,
+        target.back().second - stamp.back().second
+    };
+
+    vector<Point> left, right, painted;
+    left.reserve(n);
+    right.reserve(n);
+    painted.reserve(2 * n);
+    for (auto [r, c] : stamp) {
+        left.emplace_back(r + first.first, c + first.second);
+        right.emplace_back(r + last.first, c + last.second);
+    }
+    set_union(left.begin(), left.end(), right.begin(), right.end(), back_inserter(painted));
+
+    if (painted != target) {
+        cout << -1 << '\n';
+        return;
+    }
+    cout << (first == last ? 1 : 2) << '\n';
+    cout << first.first << ' ' << first.second << '\n';
+    if (first != last) cout << last.first << ' ' << last.second << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## E - D//v//sible
+
+### Solution 1: multiplicative order, modular exponentiation
+
+An `L`-digit all-nine number equals `10^L - 1`. If a divisor shares a factor with 10, it can never divide this number. Otherwise, the valid lengths are the multiples of its multiplicative order of 10. If the orders for `A` and `B` are `a` and `b`, then among the lengths `a, 2a, 3a, ...` every `b / gcd(a, b)`-th entry is excluded. For an exclusion interval `q > 1`, the `K`-th retained entry has index `K + (K - 1) / (q - 1)`. Finding both orders by repeated multiplication and evaluating the final power takes `O(A + B + log(KA))` time and `O(1)` space.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+using int64 = long long;
+constexpr int64 mod = 998244353;
+
+int64 order_of_ten(int64 divisor) {
+    if (gcd(divisor, 10LL) != 1) return 0;
+
+    int64 length = 1;
+    int64 value = 10 % divisor;
+    while (value != 1) {
+        value = value * 10 % divisor;
+        ++length;
+    }
+    return length;
+}
+
+int64 power_of_ten(int64 exponent) {
+    int64 result = 1, base = 10;
+    while (exponent > 0) {
+        if (exponent % 2 != 0) result = result * base % mod;
+        base = base * base % mod;
+        exponent /= 2;
+    }
+    return result;
+}
+
+void solve() {
+    int64 a, b, k;
+    cin >> a >> b >> k;
+
+    int64 order_a = order_of_ten(a);
+    if (order_a == 0) {
+        cout << -1 << '\n';
+        return;
+    }
+
+    int64 order_b = order_of_ten(b);
+    int64 index = k;
+    if (order_b != 0) {
+        int64 interval = order_b / gcd(order_a, order_b);
+        if (interval == 1) {
+            cout << -1 << '\n';
+            return;
+        }
+        index += (k - 1) / (interval - 1);
+    }
+    cout << (power_of_ten(index * order_a) + mod - 1) % mod << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## F - Uninchet
+
+### Solution 1: tree DP, sorted cost differences
+
+Assign each edge to the endpoint that paints it. A vertex assigned `x` edges costs `C[v] * ceil(x / K)`. For each subtree, keep two costs according to whether its root paints the edge to its parent. Start by assigning each child edge to the child. If the current vertex takes exactly `x` child edges, the best choices are the `x` smallest changes in subtree cost. Sort those changes and scan their prefix sums for both parent-edge states. The total time is `O(N log N)` and space is `O(N)`.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+using int64 = long long;
+
+void solve() {
+    int n, k;
+    cin >> n >> k;
+    vector<vector<int>> tree(n);
+    for (int i = 0; i < n - 1; ++i) {
+        int u, v;
+        cin >> u >> v;
+        --u;
+        --v;
+        tree[u].push_back(v);
+        tree[v].push_back(u);
+    }
+    vector<int64> cost(n);
+    for (int64 &value : cost) cin >> value;
+
+    vector<int> parent(n, -1), order{0};
+    for (int i = 0; i < n; ++i) {
+        int v = order[i];
+        for (int u : tree[v]) {
+            if (u == parent[v]) continue;
+            parent[u] = v;
+            order.push_back(u);
+        }
+    }
+
+    vector<array<int64, 2>> dp(n);
+    for (int i = n - 1; i >= 0; --i) {
+        int v = order[i];
+        int64 subtotal = 0;
+        vector<int64> changes;
+        for (int u : tree[v]) {
+            if (u == parent[v]) continue;
+            subtotal += dp[u][1];
+            changes.push_back(dp[u][0] - dp[u][1]);
+        }
+        sort(changes.begin(), changes.end());
+
+        dp[v] = {subtotal, subtotal + cost[v]};
+        int count = 0;
+        for (int64 change : changes) {
+            subtotal += change;
+            ++count;
+            dp[v][0] = min(dp[v][0], subtotal + cost[v] * ((count + k - 1) / k));
+            dp[v][1] = min(dp[v][1], subtotal + cost[v] * ((count + k) / k));
+        }
+    }
+    cout << dp[0][0] << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## G - D///v///s///ble
+
+### Solution 1: Hall's theorem, subset zeta transform, binary search
+
+For a length `L`, match `B[i]` copies of each value `A[i]` to distinct positions divisible by `A[i]`. Hall's theorem reduces feasibility to checking that each subset of values has at least as many eligible positions in its union as copies in its total demand. For each nonempty subset, the size of its intersection is `floor(L / lcm)`.
+
+Give each intersection its inclusion-exclusion sign, positive for odd subset size and negative for even subset size. A subset zeta transform sums these contributions over every subset to produce all union sizes at once. Binary search the smallest feasible `L`. The upper bound `U = sum(A[i] * B[i])` follows by assigning each set of copies to a consecutive block of `A[i] * B[i]` positions. The feasibility checks take `O(N * 2^N * log U)` total time, and space is `O(2^N)`.
+
+```cpp
+#include <bits/stdc++.h>
+using namespace std;
+
+using int64 = long long;
+
+void solve() {
+    int n;
+    cin >> n;
+    vector<int64> a(n), b(n);
+    int64 upper = 0;
+    for (int i = 0; i < n; ++i) {
+        cin >> a[i] >> b[i];
+        upper += a[i] * b[i];
+    }
+
+    const int masks = 1 << n;
+    vector<int64> multiple(masks), demand(masks), covered(masks);
+    vector<int> sign(masks);
+    multiple[0] = 1;
+    sign[0] = -1;
+    for (int mask = 1; mask < masks; ++mask) {
+        int bit = __builtin_ctz(static_cast<unsigned>(mask));
+        int rest = mask ^ (1 << bit);
+        int64 factor = a[bit] / gcd(multiple[rest], a[bit]);
+        multiple[mask] = multiple[rest] <= upper / factor
+            ? multiple[rest] * factor
+            : upper + 1;
+        demand[mask] = demand[rest] + b[bit];
+        sign[mask] = -sign[rest];
+    }
+
+    auto feasible = [&](int64 length) {
+        for (int mask = 1; mask < masks; ++mask) {
+            covered[mask] = sign[mask] * (length / multiple[mask]);
+        }
+
+        for (int step = 1; step < masks; step *= 2) {
+            for (int block = 0; block < masks; block += 2 * step) {
+                for (int i = block; i < block + step; ++i) {
+                    covered[i + step] += covered[i];
+                }
+            }
+        }
+
+        for (int mask = 1; mask < masks; ++mask) {
+            if (covered[mask] < demand[mask]) return false;
+        }
+        return true;
+    };
+
+    int64 lower = demand.back();
+    while (lower < upper) {
+        int64 mid = lower + (upper - lower) / 2;
+        if (feasible(mid)) {
+            upper = mid;
+        } else {
+            lower = mid + 1;
+        }
+    }
+    cout << lower << '\n';
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+# Atcoder Beginner Contest 488
+
+[Contest problems](https://atcoder.jp/contests/abc488/tasks)
+
+## A - AB
+
+### Solution 1: character checks
+
+Check whether the first character of `U` occurs in `S` and the second occurs in `T`. The choices are independent, so both checks must pass. Time and space are `O(1)`.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+string s, t, u;
+
+void solve() {
+    cin >> s >> t >> u;
+    bool a = s[0] == u[0] || s[1] == u[0];
+    bool b = t[0] == u[1] || t[1] == u[1];
+    if (a && b) {
+        cout << "Yes" << endl;
+    } else {
+        cout << "No" << endl;
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## B - Abstract
+
+### Solution 1: sorting, deduplication
+
+Sort the string to group equal letters. Use `unique` to keep one copy of each letter and erase the remaining suffix. For a string of length `N`, sorting takes `O(N log N)` time and uses `O(log N)` stack space.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+string s;
+
+void solve() {
+    cin >> s;
+    sort(s.begin(), s.end());
+    s.erase(unique(s.begin(), s.end()), s.end());
+    cout << s << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## C - Swap to Gather 2
+
+### Solution 1: sliding window
+
+Let `k` be the number of ones. For any target window of length `k`, each zero inside has a matching one outside. One swap fixes exactly one such zero, so the minimum number of swaps is the smallest zero count over all windows. Slide the window in `O(N)` time with `O(1)` extra space.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+string s;
+
+void solve() {
+    cin >> N >> s;
+    int wsize = count_if(s.begin(), s.end(), [](char c) { return c == '1'; });
+    int ans = N, zeros = 0;
+    for (int i = 0; i < N; ++i) {
+        zeros += s[i] == '0';
+        if (i >= wsize) zeros -= s[i - wsize] == '0';
+        if (i >= wsize - 1) {
+            ans = min(ans, zeros);
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## D - Moving Rooms
+
+### Solution 1: functional graph, topological sorting, cycle positions
+
+Label each person by the cycle vertex they would occupy at a common time that is a sufficiently large multiple of every cycle length. Two people meet exactly when their labels match, since they always move together after meeting.
+
+Peel vertices of indegree zero to isolate the cycles. Each cycle vertex labels itself. Process the peeled vertices in reverse order. Since `u` reaches `P[u]` one step later, its label is the cycle predecessor of the label of `P[u]`. Each group of size `c` contributes `c * (c - 1) / 2` pairs. Time and space are `O(N)`.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+int N;
+vector<int> P, group, prv, indeg;
+
+int64 calc(int x) {
+    return 1LL * x * (x - 1) / 2;
+}
+
+void solve() {
+    cin >> N;
+    P.resize(N);
+    indeg.assign(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cin >> P[i];
+        P[i]--;
+        indeg[P[i]]++;
+    }
+    group.resize(N);
+    prv.resize(N);
+    queue<int> q;
+    vector<int> order;
+    for (int i = 0; i < N; ++i) {
+        if (indeg[i] == 0) {
+            q.emplace(i);
+        }
+    }
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        order.emplace_back(u);
+        int v = P[u];
+        indeg[v]--;
+        if (indeg[v] == 0) {
+            q.emplace(v);
+        }
+    }
+    for (int i = 0; i < N; ++i) {
+        if (indeg[i] > 0) {
+            group[i] = i;
+            prv[P[i]] = i;
+        }
+    }
+    reverse(order.begin(), order.end());
+    for (int u : order) {
+        int v = P[u];
+        int gv = group[v];
+        int gu = group[prv[gv]];
+        group[u] = gu;
+    }
+    vector<int> cnt(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cnt[group[i]]++;
+    }
+    int64 ans = 0;
+    for (int i = 0; i < N; ++i) {
+        ans += calc(cnt[i]);
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## E - High Average Segments
+
+### Solution 1: binary search, prefix sums, Fenwick tree
+
+Subtract a candidate integer `x` from each element. A segment has average strictly below `x` exactly when its ending prefix sum is smaller than its starting prefix sum. Count these inversions with coordinate compression and a Fenwick tree, excluding equal sums.
+
+Binary search for the largest `x` with fewer than `K` inversions. This is the floor of the K-th smallest average. Each check takes `O(N log N)` time, giving `O(N log N log V)` total time for `V = 10^9` and `O(N)` space.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+template <typename T>
+struct FenwickTree {
+    vector<T> nodes;
+    T neutral;
+
+    FenwickTree() : neutral(T(0)) {}
+
+    void init(int n, T neutral_val = T(0)) {
+        neutral = neutral_val;
+        nodes.assign(n + 1, neutral);
+    }
+
+    void update(int idx, T val) {
+        while (idx < (int)nodes.size()) {
+            nodes[idx] += val;
+            idx += (idx & -idx);
+        }
+    }
+
+    T query(int idx) {
+        T result = neutral;
+        while (idx > 0) {
+            result += nodes[idx];
+            idx -= (idx & -idx);
+        }
+        return result;
+    }
+
+    T query(int left, int right) {
+        return right >= left ? query(right) - query(left - 1) : T(0);
+    }
+};
+
+int N;
+int64 K;
+vector<int> A;
+
+int64 count_inversions(const vector<int64>& arr) {
+    int n = arr.size();
+    FenwickTree<int64> seg;
+    seg.init(n);
+    vector<int64> sorted_arr = arr;
+    sort(sorted_arr.begin(), sorted_arr.end());
+    sorted_arr.erase(unique(sorted_arr.begin(), sorted_arr.end()), sorted_arr.end());
+    int64 inv_count = 0;
+    for (int i = n - 1; i >= 0; --i) {
+        int idx = lower_bound(sorted_arr.begin(), sorted_arr.end(), arr[i]) - sorted_arr.begin() + 1;
+        inv_count += seg.query(idx - 1);
+        seg.update(idx, 1);
+    }
+    return inv_count;
+}
+
+int64 count_less(int x) {
+    vector<int64> pref(N + 1, 0);
+    for (int i = 0; i < N; ++i) {
+        pref[i + 1] = pref[i] + A[i] - x;
+    }
+    return count_inversions(pref);
+}
+
+void solve() {
+    cin >> N >> K;
+    A.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    int lo = 1, hi = 1e9;
+    while (lo < hi) {
+        int mid = lo + (hi - lo + 1) / 2;
+        if (count_less(mid) < K) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    cout << lo << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## F - Visible Numbers
+
+### Solution 1: indicator variables, variance, covariance
+
+Let `q[i]` be the probability that value `i` is absent. Each card with `i` on one side halves this probability, while a card with `i` on both sides sets it to zero. With `p[i] = 1 - q[i]`, the expected number of visible values is `sum = Σ p[i]`.
+
+Start with `sum² + Σ p[i]q[i]` for the squared mean and individual variances. Values on disjoint sets of cards are independent. Two values sharing a card cannot both be absent, so their absence indicators have covariance `-q[i]q[j]`. Complementing both indicators preserves the covariance. Sort and deduplicate the unordered pairs to subtract `2q[i]q[j]` exactly once per pair. Time is `O(N log N)` and space is `O(N)`.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+const int MOD = 998244353;
+const int INV2 = 499122177;
+int N;
+vector<int64> q;
+vector<pair<int, int>> pairs;
+
+void solve() {
+    cin >> N;
+    q.assign(2 * N + 1, 1);
+    pairs.reserve(N);
+    for (int i = 0; i < N; ++i) {
+        int a, b;
+        cin >> a >> b;
+        if (a == b) {
+            q[a] = 0;
+            continue;
+        }
+        if (a > b) swap(a, b);
+        q[a] = q[a] * INV2 % MOD;
+        q[b] = q[b] * INV2 % MOD;
+        pairs.emplace_back(a, b);
+    }
+    int64 sum = 0, var = 0;
+    for (int i = 1; i <= 2 * N; ++i) {
+        int64 p = (1 - q[i] + MOD) % MOD;
+        sum = (sum + p) % MOD;
+        var = (var + p * q[i]) % MOD;
+    }
+    int64 ans = (sum * sum + var) % MOD;
+    sort(pairs.begin(), pairs.end());
+    pairs.erase(unique(pairs.begin(), pairs.end()), pairs.end());
+    // Two values sharing a card cannot both be absent.
+    for (auto [a, b] : pairs) {
+        ans = (ans - 2 * q[a] * q[b] % MOD + MOD) % MOD;
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
