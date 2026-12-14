@@ -784,3 +784,134 @@ public:
     }
 };
 ```
+
+# Leetcode Weekly Contest 532
+
+## Q2
+
+### Solution 1: digit sums, frequency counting
+
+Replace each number with its digit sum. Before counting pairs ending at index `i`, add the digit sum at `i - d` to the frequency table if that index exists. The table now counts exactly the eligible earlier indices, so add the frequency of the current digit sum to the answer.
+
+For `N` numbers with at most `D` digits each, this takes `O(ND)` time and `O(D)` auxiliary space including the temporary string. The frequency table has 82 entries.
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    int64 countPairs(vector<int>& nums, int d) {
+        int N = nums.size();
+        for (int i = 0; i < N; ++i) {
+            string s = to_string(nums[i]);
+            int cnt = accumulate(s.begin(), s.end(), 0, [](int accum, char ch) {
+                return accum + (ch - '0');
+            });
+            nums[i] = cnt;
+        }
+        vector<int> freq(82, 0);
+        int64 ans = 0;
+        for (int i = 0; i < N; ++i) {
+            if (i >= d) {
+                freq[nums[i - d]]++;
+            }
+            ans += freq[nums[i]];
+        }
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: sieve of Eratosthenes, dynamic programming
+
+Sieve the primes up to the maximum value `M`. Let `dp[i]` be the longest good subsequence ending at index `i`. Each element alone gives length one. For every earlier index `j` whose value differs from `nums[i]` by a prime, extend the best subsequence ending at `j`. Return the maximum length over all endpoints.
+
+For `N = nums.size()`, this takes `O(M log log M + N²)` time and `O(M + N)` space.
+
+```cpp
+class Solution {
+public:
+    int longestGoodSubsequence(vector<int>& nums) {
+        int N = nums.size(), M = *max_element(nums.begin(), nums.end());
+        vector<bool> prime(M + 1, true);
+        prime[0] = prime[1] = false;
+        for (int i = 2; i * i <= M; ++i) {
+            if (!prime[i]) continue;
+            for (int j = i * i; j <= M; j += i) {
+                prime[j] = false;
+            }
+        }
+        vector<int> dp(N + 1, 1);
+        for (int i = 0; i < N; ++i) {
+            for (int j = 0; j < i; ++j) {
+                int d = abs(nums[i] - nums[j]);
+                if (!prime[d]) continue;
+                dp[i] = max(dp[i], dp[j] + 1);
+            }
+        }
+        int ans = *max_element(dp.begin(), dp.end());
+        return ans;
+    }
+};
+```
+
+## Q4
+
+### Solution 1: prefix and suffix frequencies, memoization
+
+For each new query range, count all letters in the range in the suffix. Scan left to right, moving each matching letter from the suffix to the prefix. Increase the prefix distinct count on the first occurrence and decrease the suffix distinct count on the last. Return the first index where the counts agree, or `-1` if they never agree. Cache both outcomes by the two query endpoints.
+
+For a string of length `N`, `M` queries and `K` distinct ranges, this takes `O(KN + M)` time. The tables use `O(26²)` space, the string passed by value uses `O(N)` space and the output uses `O(M)` space.
+
+```cpp
+class Solution {
+private:
+    int calc(int l, int r, const string& s) {
+        int N = s.size();
+        vector<int> suff(26, 0);
+        int suf = 0;
+        for (int i = 0; i < N; ++i) {
+            int v = s[i] - 'a';
+            if (v >= l && v <= r) {
+                suff[v]++;
+                if (suff[v] == 1) {
+                    suf++;
+                }
+            }
+        }
+        int pre = 0;
+        vector<int> pref(26, 0);
+        for (int i = 0; i < N; ++i) {
+            int v = s[i] - 'a';
+            if (v >= l && v <= r) {
+                pref[v]++;
+                if (pref[v] == 1) {
+                    pre++;
+                }
+                suff[v]--;
+                if (suff[v] == 0) {
+                    suf--;
+                }
+            }
+            if (pre == suf) return i;
+        }
+        return -1;
+    }
+public:
+    vector<int> balancedSplits(string s, vector<string>& queries) {
+        int N = s.size(), M = queries.size();
+        vector<vector<int>> memo(26, vector<int>(26, -2));
+        vector<int> ans(M, -1);
+        for (int i = 0; i < M; ++i) {
+            char c1 = queries[i][0], c2 = queries[i][1];
+            int i1 = c1 - 'a', i2 = c2 - 'a';
+            if (memo[i1][i2] == -2) {
+                memo[i1][i2] = calc(i1, i2, s);
+            }
+            ans[i] = memo[i1][i2];
+        }
+        return ans;
+    }
+};
+```
