@@ -915,3 +915,455 @@ public:
     }
 };
 ```
+
+# Leetcode Biweekly Contest 198
+
+## Q2
+
+### Solution 1: hash set, counting
+
+Scan the array from left to right while storing the distinct values seen so far. Each occurrence of a value already in the set contributes one to the answer.
+
+For an array of length `N`, this takes expected `O(N)` time and `O(N)` space.
+
+```cpp
+class Solution {
+public:
+    int countSubarrays(vector<int>& nums) {
+        int N = nums.size();
+        int ans = 0;
+        unordered_set<int> seen;
+        for (int x : nums) {
+            if (seen.find(x) != seen.end()) {
+                ans++;
+            }
+            seen.emplace(x);
+        }
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: dynamic programming, rolling arrays
+
+Let `dp[idx][j]` be the maximum score after the current event, choosing option `j` for the last `idx + 1` consecutive events. Continuing with the same option increases the streak and incurs a decay cost of `(idx + 1) * decay[j]`. Switching to option `k` incurs the transition cost and resets the streak to one. Use a second array for the next event and return the maximum score among all final states.
+
+For `N` events and three options, this takes `O(N²)` time and `O(N)` space.
+
+```cpp
+using int64 = long long;
+const int64 INF = numeric_limits<int64>::max();
+
+class Solution {
+public:
+    int64 maxScore(vector<vector<int>>& events, vector<vector<int>>& transitionCost, vector<int>& decay) {
+        int N = events.size();
+        vector<vector<int64>> dp(N + 1, vector<int64>(3, -INF)), ndp(N + 1, vector<int64>(3, -INF));
+        for (int i = 0; i < 3; ++i) {
+            dp[0][i] = events[0][i];
+        }
+        for (int i = 1; i < N; ++i) {
+            ndp.assign(N + 1, vector<int64>(3, -INF));
+            for (int idx = 0; idx <= i; ++idx) {
+                for (int j = 0; j < 3; ++j) {
+                    if (dp[idx][j] == -INF) continue;
+                    int64 cand = dp[idx][j] + events[i][j] - 1LL * (idx + 1) * decay[j];
+                    ndp[idx + 1][j] = max(ndp[idx + 1][j], cand);
+                    for (int k = 0; k < 3; ++k) {
+                        if (j == k) continue;
+                        ndp[0][k] = max(ndp[0][k], dp[idx][j] + events[i][k] - transitionCost[j][k]);
+                    }
+                }
+            }
+            swap(dp, ndp);
+        }
+        int64 ans = -INF;
+        for (int i = 0; i <= N; ++i) {
+            for (int j = 0; j < 3; ++j) {
+                ans = max(ans, dp[i][j]);
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q4
+
+### Solution 1: monotonic stacks, lazy segment tree
+
+Process the right endpoints of subarrays in order. Each segment tree leaf represents a starting index and stores the current subarray maximum, reciprocal of the minimum, and their product. Maintain monotonic stacks of maxima and minima to find the ranges of starting indices whose extrema change when the next element is appended.
+
+Store the sums of maxima, reciprocals of minima and ratios in each segment tree node. Assigning a common maximum to a range updates its ratio sum by multiplying the new maximum by the sum of reciprocal minima. Assigning a common minimum updates the ratio sum by dividing the sum of maxima by the new minimum. Lazy tags allow both assignments to be propagated independently. After each right endpoint, add the root's ratio sum to the answer.
+
+Every index is pushed and popped at most once on each stack. For an array of length `N`, this takes `O(N log N)` time and `O(N)` space.
+
+```cpp
+using int64 = long long;
+
+struct Node {
+    int64 mx;
+    double mn_recip;
+    double ratio_sum;
+    int len;
+    Node(int64 mx, double mn_recip, double ratio_sum, int len) : mx(mx), mn_recip(mn_recip), ratio_sum(ratio_sum), len(len) {};
+};
+
+Node NEUTRAL() { return Node(0, 0, 0, 1); }
+
+struct Tag {
+    int64 mn, mx;
+
+    bool operator!=(const Tag &other) const {
+        return other.mn != mn || other.mx != mx;
+    }
+};
+
+struct LazySegmentTree {
+    vector<Node> arr;
+    vector<Tag> lazyTag;
+    int size;
+
+    struct Configuration {
+        const Node neutral; // identity element for merge
+        const Tag noop; // identity element for lazy
+        function<Node(const Node&, const Node&)> merge; // combine two children
+        function<Node(const Node&, Tag)> apply; // apply lazy tag to node value
+        function<Tag(Tag, Tag)> compose; // merge two lazy tags
+    } config;
+
+    LazySegmentTree(int n, Configuration config) : config(config) { init(n); }
+
+    void init(int n) {
+        size = 1;
+        while (size < n) size *= 2;
+        arr.assign(2 * size, config.neutral);
+        lazyTag.assign(2 * size, config.noop);
+    }
+
+    void build(const vector<Node>& inputArr) {
+        copy(inputArr.begin(), inputArr.end(), arr.begin() + (size - 1));
+        for (int i = size - 2; i >= 0; --i) {
+            arr[i] = config.merge(arr[2 * i + 1], arr[2 * i + 2]);
+        }
+    }
+
+    const Node& all_query() const {
+        return arr[0];
+    }
+
+    bool is_leaf(int segment_right_bound, int segment_left_bound) {
+        return segment_right_bound - segment_left_bound == 1;
+    }
+
+    void push(int segment_idx, int segment_left_bound, int segment_right_bound) {
+        bool pendingUpdate = lazyTag[segment_idx] != config.noop;
+        if (is_leaf(segment_right_bound, segment_left_bound) || !pendingUpdate) return;
+        int left_segment_idx = 2 * segment_idx + 1, right_segment_idx = 2 * segment_idx + 2;
+        lazyTag[left_segment_idx] = config.compose(lazyTag[left_segment_idx], lazyTag[segment_idx]);
+        lazyTag[right_segment_idx] = config.compose(lazyTag[right_segment_idx], lazyTag[segment_idx]);
+        arr[left_segment_idx] = config.apply(arr[left_segment_idx], lazyTag[segment_idx]);
+        arr[right_segment_idx] = config.apply(arr[right_segment_idx], lazyTag[segment_idx]);
+        lazyTag[segment_idx] = config.noop;
+    }
+
+    void update(int left, int right, Tag val) {
+        update(0, 0, size, left, right, val);
+    }
+
+    void update(int segment_idx, int segment_left_bound, int segment_right_bound, int left, int right, Tag val) {
+        // NO OVERLAP
+        if (right <= segment_left_bound || segment_right_bound <= left) return;
+        // COMPLETE OVERLAP
+        if (left <= segment_left_bound && segment_right_bound <= right) {
+            lazyTag[segment_idx] = config.compose(lazyTag[segment_idx], val);
+            arr[segment_idx] = config.apply(arr[segment_idx], val);
+            return;
+        }
+        // PARTIAL OVERLAP;
+        push(segment_idx, segment_left_bound, segment_right_bound);
+        int mid_point = (segment_left_bound + segment_right_bound) >> 1;
+        int left_segment_idx = 2 * segment_idx + 1, right_segment_idx = 2 * segment_idx + 2;
+        update(left_segment_idx, segment_left_bound, mid_point, left, right, val);
+        update(right_segment_idx, mid_point, segment_right_bound, left, right, val);
+        // pull
+        arr[segment_idx] = config.merge(arr[left_segment_idx], arr[right_segment_idx]);
+    }
+
+    Node range_query(int left, int right) {
+        return range_query(0, 0, size, left, right);
+    }
+
+    Node range_query(int segment_idx, int segment_left_bound, int segment_right_bound, int left, int right) {
+        // NO OVERLAP
+        if (right <= segment_left_bound || segment_right_bound <= left) return config.neutral;
+        // COMPLETE OVERLAP
+        if (left <= segment_left_bound && segment_right_bound <= right) {
+            return arr[segment_idx];
+        }
+        // PARTIAL OVERLAP
+        push(segment_idx, segment_left_bound, segment_right_bound);
+        int mid_point = (segment_left_bound + segment_right_bound) >> 1;
+        int left_segment_idx = 2 * segment_idx + 1, right_segment_idx = 2 * segment_idx + 2;
+        Node left_res = range_query(left_segment_idx, segment_left_bound, mid_point, left, right);
+        Node right_res = range_query(right_segment_idx, mid_point, segment_right_bound, left, right);
+        return config.merge(left_res, right_res);
+    }
+};
+
+LazySegmentTree::Configuration cfg{
+    NEUTRAL(),
+    Tag{0, 0},
+    // merge
+    [](const Node& x, const Node& y) {
+        Node z(x.mx + y.mx, x.mn_recip + y.mn_recip, x.ratio_sum + y.ratio_sum, x.len + y.len);
+        return z;
+    },
+    // apply
+    [](const Node& x, Tag t) {
+        Node z = x;
+        if (t.mx) {
+            z.mx = t.mx * z.len;
+            z.ratio_sum = t.mx * z.mn_recip;
+        }
+        if (t.mn) {
+            z.mn_recip = 1.0 * z.len / t.mn;
+            z.ratio_sum = 1.0 * z.mx / t.mn;
+        }
+        return z;
+    },
+    // compose
+    [](Tag oldTag, Tag newTag) {
+        if (newTag.mx) {
+            oldTag.mx = newTag.mx;
+        }
+        if (newTag.mn) {
+            oldTag.mn = newTag.mn;
+        }
+        return oldTag;
+    }
+};
+
+class Solution {
+public:
+    double extremumRatioSum(vector<int>& nums) {
+        int N = nums.size();
+        LazySegmentTree seg(N, cfg);
+        double ans = 0;
+        stack<pair<int, int>> max_stack, min_stack;
+        for (int i = 0; i < N; ++i) {
+            int l = i;
+            while (!max_stack.empty() && nums[i] >= max_stack.top().first) {
+                l = max_stack.top().second;
+                max_stack.pop();
+            }
+            seg.update(l, i + 1, Tag{0, nums[i]});
+            max_stack.emplace(nums[i], l);
+            l = i;
+            while (!min_stack.empty() && nums[i] <= min_stack.top().first) {
+                l = min_stack.top().second;
+                min_stack.pop();
+            }
+            seg.update(l, i + 1, Tag{nums[i], 0});
+            min_stack.emplace(nums[i], l);
+            Node z = seg.all_query();
+            ans += z.ratio_sum;
+        }
+        return ans;
+    }
+};
+```
+
+# Leetcode Weekly Contest 533
+
+## Q1
+
+### Solution 1: frequency counting
+
+Count the occurrences of each letter in the word. For each entry in `chars`, its contribution is the smaller of its frequency in the word and its corresponding limit. Sum these contributions.
+
+For a word of length `N` and a character list of length `M`, this takes `O(N + M)` time and `O(26)` auxiliary space.
+
+```cpp
+class Solution {
+public:
+    int calculateScore(string word, string chars, vector<int>& limits) {
+        vector<int> freq(26, 0);
+        for (char c : word) {
+            freq[c - 'a']++;
+        }
+        int N = chars.size(), ans = 0;
+        for (int i = 0; i < N; ++i) {
+            int v = chars[i] - 'a';
+            int cand = min(limits[i], freq[v]);
+            ans += cand;
+        }
+        return ans;
+    }
+};
+```
+
+## Q2
+
+### Solution 1: counting, consecutive equal elements
+
+Maintain the length of the current run of equal elements, resetting it whenever the value changes. A run of length `cnt` ending at the current index contributes exactly `cnt` subarrays ending there whose maximum and minimum are equal. Sum these contributions over all right endpoints.
+
+For an array of length `N`, this takes `O(N)` time and `O(1)` space.
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    int64 extremumRatioSum(vector<int>& nums) {
+        int N = nums.size();
+        int64 ans = 0;
+        for (int i = 0, cnt = 0; i < N; ++i) {
+            if (i > 0 && nums[i - 1] != nums[i]) {
+                cnt = 0;
+            }
+            cnt++;
+            ans += cnt;
+        }
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: dynamic programming, rolling arrays
+
+Let `dp[i]` count the good arrays constructed so far that end in value `i`. Initialize one way for each value from 1 to `nums[0]`. At the next position `j`, each allowed value `i` from 1 to `nums[j]` can follow values `i - 1`, `i`, or `i + 1`. Sum those three counts modulo `MOD`, using a second array to store the next states. Sum the final counts over all ending values.
+
+For `N = nums.size()` and `M = max(nums)`, this takes `O(NM)` time and `O(M)` space.
+
+```cpp
+using int64 = long long;
+const int MOD = 1e9 + 7;
+class Solution {
+public:
+    int countGoodArrays(vector<int>& nums) {
+        int N = nums.size();
+        int M = *max_element(nums.begin(), nums.end());
+        vector<int64> dp(M + 2, 0), ndp(M + 2, 0);
+        for (int i = 1; i <= nums[0]; ++i) {
+            dp[i] = 1;
+        }
+        for (int j = 1; j < N; ++j) {
+            int x = nums[j];
+            ndp.assign(M + 2, 0);
+            for (int i = 1; i <= x; ++i) {
+                ndp[i] = dp[i - 1] + dp[i] + dp[i + 1];
+                ndp[i] %= MOD;
+            }
+            swap(dp, ndp);
+        }
+        int ans = accumulate(dp.begin(), dp.end(), 0, [&](int accum, const int x) {
+            return (accum + x) % MOD;
+        });
+        return ans;
+    }
+};
+```
+
+## Q4
+
+### Solution 1: monotonic stacks, binary search, contribution counting
+
+Use monotonic stacks to find the nearest element less than or equal to `nums[i]` on each side, at indices `L[i]` and `R[i]`. The number of subarrays in which index `i` is the unique minimum is `(i - L[i]) * (R[i] - i)`.
+
+For each such subarray, its integer extremum ratio can be counted by adding one for every positive integer `k` such that its maximum is at least `k * nums[i]`. The contribution for `k = 1` includes all subarrays with this unique minimum.
+
+For larger multiples, maintain decreasing monotonic stacks in left-to-right and right-to-left passes. Binary search each stack to find the nearest index on that side whose value reaches the threshold. Clamp these indices to the minimum's boundaries and store them in `P[i]` and `Q[i]`. Subtract the `(i - P[i][j]) * (Q[i][j] - i)` subarrays whose maximum falls below the corresponding threshold, then sum the remaining counts over every multiple and every minimum.
+
+For an array of length `N`, let `M = max(nums)` and `S = sum(floor(M / nums[i]))` over all indices. This takes `O(N + S log N)` time and `O(N + S)` space.
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    int64 extremumRatioSum(vector<int>& nums) {
+        int N = nums.size();
+        vector<int> L(N, -1), R(N, N);
+        stack<int> stk;
+        for (int i = 0; i < N; ++i) {
+            while (!stk.empty() && nums[i] < nums[stk.top()]) {
+                stk.pop();
+            }
+            if (!stk.empty()) {
+                L[i] = stk.top();
+            }
+            stk.emplace(i);
+        }
+        stack<int> stk1;
+        for (int i = N - 1; i >= 0; --i) {
+            while (!stk1.empty() && nums[i] < nums[stk1.top()]) {
+                stk1.pop();
+            }
+            if (!stk1.empty()) {
+                R[i] = stk1.top();
+            }
+            stk1.emplace(i);
+        }
+        int M = *max_element(nums.begin(), nums.end());
+        vector<vector<int>> P(N, vector<int>());
+        vector<int> stk2;
+        for (int i = 0; i < N; ++i) {
+            while (!stk2.empty() && nums[i] > nums[stk2.back()]) {
+                stk2.pop_back();
+            }
+            P[i].emplace_back(i);
+            for (int j = 2 * nums[i]; j <= M; j += nums[i]) {
+                int lo = -1, hi = stk2.size() - 1;
+                while (lo < hi) {
+                    int mid = lo + (hi - lo + 1) / 2;
+                    int midx = stk2[mid];
+                    if (nums[midx] >= j) {
+                        lo = mid;
+                    } else {
+                        hi = mid - 1;
+                    }
+                }
+                int p = lo == -1 ? -1 : stk2[lo];
+                P[i].emplace_back(max(p, L[i]));
+            }
+            stk2.emplace_back(i);
+        }
+        vector<vector<int>> Q(N, vector<int>());
+        vector<int> stk3;
+        for (int i = N - 1; i >= 0; --i) {
+            while (!stk3.empty() && nums[i] > nums[stk3.back()]) {
+                stk3.pop_back();
+            }
+            Q[i].emplace_back(i);
+            for (int j = 2 * nums[i]; j <= M; j += nums[i]) {
+                int lo = -1, hi = stk3.size() - 1;
+                while (lo < hi) {
+                    int mid = lo + (hi - lo + 1) / 2;
+                    int midx = stk3[mid];
+                    if (nums[midx] >= j) {
+                        lo = mid;
+                    } else {
+                        hi = mid - 1;
+                    }
+                }
+                int q = lo == -1 ? N : stk3[lo];
+                Q[i].emplace_back(min(q, R[i]));
+            }
+            stk3.emplace_back(i);
+        }
+        int64 ans = 0;
+        for (int i = 0; i < N; ++i) {
+            int sz = P[i].size();
+            for (int j = 0; j < sz; ++j) {
+                int64 cand = 1LL * (i - L[i]) * (R[i] - i) - 1LL * (i - P[i][j]) * (Q[i][j] - i);
+                ans += cand;
+            }
+        }
+        return ans;
+    }
+};
+```

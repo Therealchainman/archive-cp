@@ -2661,3 +2661,268 @@ int main() {
     return 0;
 }
 ```
+
+# Atcoder Beginner Contest 489
+
+[Contest problems](https://atcoder.jp/contests/abc489/tasks)
+
+## A
+
+### Solution 1: arithmetic
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int D;
+
+void solve() {
+    cin >> D;
+    int ans = 24 - D;
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## B
+
+### Solution 1: sorting, deduplication
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N, M;
+vector<pair<int, int>> A;
+
+void solve() {
+    cin >> N >> M;
+    A.reserve(M);
+    for (int i = 0; i < M; i++) {
+        int x, y;
+        cin >> x >> y;
+        if (x > y) swap(x, y);
+        A.emplace_back(x, y);
+    }
+    sort(A.begin(), A.end());
+    A.erase(unique(A.begin(), A.end()), A.end());
+    int ans = A.size();
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## C
+
+### Solution 1: offline queries, sorting, two pointers
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N, Q;
+vector<int> L, R;
+vector<pair<int, int>> S, E;
+
+void solve() {
+    cin >> N >> Q;
+    L.resize(N);
+    R.resize(N);
+    S.resize(Q);
+    E.resize(Q);
+    for (int i = 0; i < N; i++) {
+        cin >> L[i] >> R[i];
+    }
+    for (int i = 0; i < Q; i++) {
+        cin >> S[i].first >> E[i].first;
+        S[i].second = i;
+        E[i].second = i;
+    }
+    sort(S.begin(), S.end());
+    sort(R.begin(), R.end());
+    vector<int> ans(Q, 0);
+    for (int i = 0, j = 0; i < Q; ++i) {
+        while (j < N && R[j] <= S[i].first) {
+            j++;
+        }
+        ans[S[i].second] += j;
+    }
+    sort(E.rbegin(), E.rend());
+    sort(L.rbegin(), L.rend());
+    for (int i = 0, j = 0; i < Q; ++i) {
+        while (j < N && L[j] >= E[i].first) {
+            j++;
+        }
+        ans[E[i].second] += j;
+    }
+    for (int x : ans) {
+        cout << x << endl;
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## D
+
+### Solution 1: functional graph, cycle detection
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<int> A;
+vector<bool> vis;
+
+int search(int u) {
+    int res = 0;
+    map<int, int> par;
+    par[u] = -1;
+    bool isCycle = false;
+    while (!vis[u]) {
+        vis[u] = true;
+        int v = A[u];
+        if (par.count(v)) {
+            isCycle = true;
+            break;
+        }
+        if (vis[v]) break;
+        par[v] = u;
+        u = v;
+    }
+    if (isCycle) {
+        int critPoint = par[A[u]];
+        while (u != critPoint) {
+            res++;
+            u = par[u];
+        }
+    }
+    return res;
+}
+
+void solve() {
+    cin >> N;
+    A.resize(N);
+    for (int i = 0; i < N; i++) {
+        cin >> A[i];
+        A[i]--;
+    }
+    vis.assign(N, false);
+    int ans = 0;
+    for (int i = 0; i < N; i++) {
+        if (!vis[i]) {
+            ans += search(i);
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## E
+
+### Solution 1: circular intervals, sweep line, Fenwick tree
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+int N, M;
+vector<pair<int, int>> A, B;
+
+template <typename T>
+struct FenwickTree {
+    vector<T> nodes;
+    T neutral;
+
+    FenwickTree() : neutral(T(0)) {}
+
+    void init(int n, T neutral_val = T(0)) {
+        neutral = neutral_val;
+        nodes.assign(n + 1, neutral);
+    }
+
+    void update(int idx, T val) {
+        while (idx < (int)nodes.size()) {
+            nodes[idx] += val;
+            idx += (idx & -idx);
+        }
+    }
+
+    T query(int idx) {
+        T result = neutral;
+        while (idx > 0) {
+            result += nodes[idx];
+            idx -= (idx & -idx);
+        }
+        return result;
+    }
+
+    T query(int left, int right) {
+        return right >= left ? query(right) - query(left - 1) : T(0);
+    }
+};
+
+void solve() {
+    cin >> N >> M;
+    for (int i = 0; i < N; i++) {
+        int S, L;
+        cin >> S >> L;
+        A.emplace_back(S, S + L);
+        A.emplace_back(S + M, S + M + L);
+        B.emplace_back(S + L, S + M);
+    }
+    sort(A.begin(), A.end());
+    sort(B.begin(), B.end());
+    FenwickTree<int> seg;
+    seg.init(2 * M);
+    int64 ans = 0;
+    int j = 0;
+    for (const auto &[l, r] : B) {
+        while (j < 2 * N && A[j].first <= l) {
+            seg.update(A[j].second, 1);
+            j++;
+        }
+        ans += j - seg.query(r - 1);
+    }
+    ans /= 2;
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
