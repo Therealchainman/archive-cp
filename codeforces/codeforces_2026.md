@@ -1828,3 +1828,440 @@ signed main() {
     return 0;
 }
 ```
+
+# Codeforces Round 1143 (Div. 3)
+
+[Codeforces editorial](https://codeforces.com/blog/entry/160173)
+
+## A. Quiet-Hour Alarm
+
+### Solution 1: arithmetic progression, binary search
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int a, d, l, r, k;
+
+void solve() {
+    cin >> a >> d >> l >> r >> k;
+    int ans = a + d * (k - 1);
+    if (a > r || ans < l) {
+        cout << ans << endl;
+        return;
+    }
+    int lo = -1, hi = r + 1;
+    while (lo < hi) {
+        int mid = lo + (hi - lo + 1) / 2;
+        int y = a + d * mid;
+        if (y < l) {
+            lo = mid;
+        } else {
+            hi = mid - 1;
+        }
+    }
+    int next_alarm = max(a + d * (lo + 1), r + 1);
+    k -= lo + 1;
+    ans = next_alarm + d * (k - 1);
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## B. Stable Wall
+
+### Solution 1: sorting, row containment
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int R, C;
+    
+void solve() {
+    cin >> R >> C;
+    vector<pair<int, string>> rows;
+    for (int i = 0; i < R; ++i) {
+        string row;
+        cin >> row;
+        int cnt = count(row.begin(), row.end(), '#');
+        rows.emplace_back(cnt, row);
+    }
+    sort(rows.rbegin(), rows.rend());
+    for (int r = 1; r < R; ++r) {
+        for (int c = 0; c < C; ++c) {
+            if (rows[r].second[c] == '#' && rows[r - 1].second[c] == '.') {
+                cout << "NO" << endl;
+                return;
+            }
+        }
+    }
+    cout << "YES" << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## C. Who Clapped?
+
+### Solution 1: adjacent differences, counting
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<int> A;
+
+void solve() {
+    cin >> N;
+    A.assign(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    for (int i = 1; i < N; ++i) {
+        if (abs(A[i] - A[i - 1]) > 1) {
+            cout << -1 << endl;
+            return;
+        }
+    }
+    int ans = 0;
+    for (int i = 0; i < N; ++i) {
+        bool left = i > 0 && A[i - 1] == A[i] - 1;
+        bool right = i + 1 < N && A[i + 1] == A[i] - 1;
+
+        if (!left && !right) {
+            ans++;
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## D. Separate Lily Pads
+
+### Solution 1: frequency map, lowest set bit
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+int N;
+vector<int> A;
+
+void solve() {
+    cin >> N;
+    A.assign(N, 0);
+    map<int, int> freq;
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+        freq[A[i]]++;
+    }
+    int64 ans = 0;
+    while (freq.size() > 1) {
+        auto [num, cnt] = *freq.begin();
+        freq.erase(freq.begin());
+        if (cnt > 1) {
+            ans += cnt - 1;
+            freq[num + (num & -num)] += cnt - 1;
+        }
+    }
+    if (!freq.empty()) {
+        int cnt = freq.begin()->second;
+        ans += 1LL * cnt * (cnt - 1) / 2;
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## E. No Trace
+
+### Solution 1: prefix transformations, frequency map
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+int N;
+
+void solve() {
+    cin >> N;
+    int m = 1;
+    map<pair<int, int64>, int> freq;
+    freq[{1, 0}] = 1;
+    int64 ans = 0, b = 0;
+    for (int i = 0; i < N; ++i) {
+        char op;
+        cin >> op;
+        if (op == 'T') {
+            int x;
+            cin >> x;
+            b += x;
+        } else {
+            m *= -1;
+            b *= -1;
+        }
+        pair<int, int64> key = {m, b};
+        ans += freq[key];
+        freq[key]++;
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## F. Tour Guides
+
+### Solution 1: greedy, running minimum
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+const int INF = numeric_limits<int>::max();
+int N;
+vector<int> A;
+
+void solve() {
+    cin >> N;
+    A.assign(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    int ans = 0, mn = INF, len = 0;
+    for (int x : A) {
+        mn = min(mn, x);
+        len++;
+        if (len >= mn) {
+            ans++;
+            mn = INF;
+            len = 0;
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## G1. Leaf Fall and a Bird (Easy Version)
+
+### Solution 1: tree, leaf removal, queue
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<int> A;
+vector<vector<int>> adj;
+
+void solve() {
+    cin >> N;
+    A.resize(N);
+    vector<int> deg(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    adj.assign(N, vector<int>());
+    for (int i = 0; i + 1 < N; ++i) {
+        int u, v;
+        cin >> u >> v;
+        --u, --v;
+        adj[u].emplace_back(v);
+        adj[v].emplace_back(u);
+        ++deg[u];
+        ++deg[v];
+    }
+    queue<int> q;
+    for (int i = 0; i < N; ++i) {
+        if (deg[i] == 1) {
+            q.emplace(i);
+        }
+    }
+    vector<bool> deleted(N, false);
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        for (int v : adj[u]) {
+            if (!deleted[v] && A[v] > A[u]) {
+                deleted[u] = true;
+                break;
+            }
+        }
+        if (!deleted[u]) continue;
+        for (int v : adj[u]) {
+            if (--deg[v] == 1) {
+                q.emplace(v);
+            }
+        }
+    }
+    int ans = N - count(deleted.begin(), deleted.end(), true);
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## G2. Leaf Fall and a Bird (Hard Version)
+
+### Solution 1: tree DP, rerooting
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<int> A, sz, deleted, ans;
+vector<vector<int>> adj;
+
+void dfs(int u, int p = -1) {
+    int cnt = 0;
+    for (int v : adj[u]) {
+        if (v == p) continue;
+        dfs(v, u);
+        sz[u] += sz[v];
+        deleted[u] += deleted[v];
+        if (deleted[v] == sz[v]) {
+            cnt++;
+        }
+    }
+    int deg = adj[u].size() - 1;
+    if (cnt == deg && p != -1 && A[u] < A[p]) {
+        deleted[u] = sz[u];
+    }
+}
+
+void dfs1(int u, int p = -1, int up = 0) {
+    int total = 0;
+    for (int v : adj[u]) {
+        if (v == p) continue;
+        total += deleted[v];
+    }
+    ans[u] = N - total - up;
+    for (int v : adj[u]) {
+        if (v == p) continue;
+        int more = up + total - deleted[v];
+        int rem = N - sz[v] - 1;
+        if (rem == more && A[u] < A[v]) {
+            more++;
+        }
+        dfs1(v, u, more);
+    }
+}
+
+void solve() {
+    cin >> N;
+    A.resize(N);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    adj.assign(N, vector<int>());
+    for (int i = 0; i + 1 < N; ++i) {
+        int u, v;
+        cin >> u >> v;
+        --u, --v;
+        adj[u].emplace_back(v);
+        adj[v].emplace_back(u);
+    }
+    sz.assign(N, 1);
+    deleted.assign(N, 0);
+    dfs(0);
+    ans.assign(N, N);
+    dfs1(0);
+    for (int x : ans) {
+        cout << x << " ";
+    }
+    cout << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
