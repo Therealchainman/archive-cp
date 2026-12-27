@@ -1,27 +1,241 @@
 # Advent of Code 2015
 
-## Day 1: 
+## Day 1
 
-### Part 2
+### Part 1
 
-```py
+Scan the instructions once, adding 1 for each opening parenthesis and subtracting 1 for each closing parenthesis. The running total gives the final floor.
 
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+void solve() {
+    string s;
+    cin >> s;
+    int floor = 0;
+    for (char c : s) {
+        if (c == '(') floor++;
+        else if (c == ')') floor--;
+    }
+    cout << floor << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
-## Day 2: 
-
 ### Part 2
 
-```py
+Track the floor after each move and return the 1-based position of the first instruction that reaches floor `-1`.
 
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+void solve() {
+    string s;
+    cin >> s;
+    int floor = 0;
+    for (int i = 0; i < s.size(); i++) {
+        if (s[i] == '(') floor++;
+        else if (s[i] == ')') floor--;
+        if (floor == -1) {
+            cout << i + 1 << endl;
+            return;
+        }
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
-## Day 3: 
+## Day 2
+
+### Part 1
+
+Compute the three distinct face areas for each box. Double their sum to get the surface area, then add the smallest face area for slack.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+void solve() {
+    int ans = 0;
+    string dimensions;
+    while (getline(cin, dimensions)) {
+        int l, w, h;
+        sscanf(dimensions.c_str(), "%dx%dx%d", &l, &w, &h);
+        int lw = l * w, wh = w * h, hl = h * l;
+        int wrap = 2 * (lw + wh + hl) + min({lw, wh, hl});
+        ans += wrap;
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
 
 ### Part 2
 
-```py
+Use the two shortest dimensions to compute the smallest face perimeter. Add the box volume for the bow, then sum the ribbon lengths for all boxes.
 
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+void solve() {
+    int ans = 0;
+    string dimensions;
+    while (getline(cin, dimensions)) {
+        int l, w, h;
+        sscanf(dimensions.c_str(), "%dx%dx%d", &l, &w, &h);
+        if (l > w) {
+            swap(l, w);
+        }
+        if (w > h) {
+            swap(w, h);
+        }
+        if (l > h) {
+            swap(l, h);
+        }
+        int perim = 2 * (l + w);
+        int vol = l * w * h;
+        ans += vol + perim;
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## Day 3
+
+### Part 1
+
+Simulate the route on an integer grid, inserting the origin and every subsequent position into a set. The set size counts the distinct houses visited.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+void solve() {
+    string directions;
+    cin >> directions;
+    set<pair<int, int>> vis;
+    int x = 0, y = 0;
+    vis.emplace(x, y);
+    for (char c : directions) {
+        if (c == '^') {
+            y++;
+        } else if (c == 'v') {
+            y--;
+        } else if (c == '>') {
+            x++;
+        } else if (c == '<') {
+            x--;
+        }
+        vis.emplace(x, y);
+    }
+    cout << vis.size() << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+### Part 2
+
+Track Santa and Robo-Santa separately. Santa takes even-indexed moves and Robo-Santa takes odd-indexed moves. A shared set counts each house once across both routes.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+void solve() {
+    string directions;
+    cin >> directions;
+    set<pair<int, int>> vis;
+    int x1 = 0, y1 = 0, x2 = 0, y2 = 0;
+    vis.emplace(x1, y1);
+    for (int i = 0; i < directions.size(); i++) {
+        char c = directions[i];
+        if (i % 2 == 0) {
+            if (c == '^') y1++;
+            else if (c == 'v') y1--;
+            else if (c == '>') x1++;
+            else if (c == '<') x1--;
+            vis.emplace(x1, y1);
+        } else {
+            if (c == '^') y2++;
+            else if (c == 'v') y2--;
+            else if (c == '>') x2++;
+            else if (c == '<') x2--;
+            vis.emplace(x2, y2);
+        }
+    }
+    cout << vis.size() << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
 ## Day 4: 
@@ -902,20 +1116,184 @@ void solve() {
 }
 ```
 
-## Day 19: 
+## Day 19
 
-### Solution 1: 
+### Part 1
 
-```py
+For each rule, find every occurrence of its left-hand side in the original molecule. Apply the rule at one occurrence at a time and insert each result into a set to count unique molecules. The input reader relies on the target molecule being the last line with no trailing newline.
 
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+void solve() {
+    vector<pair<string, string>> replacements;
+    string line;
+    while (getline(cin, line)) {
+        if (line.find("=>") != string::npos) {
+            string u, v, arrow;
+            istringstream(line) >> u >> arrow >> v;
+            replacements.emplace_back(u, v);
+        }
+    }
+    set<string> seen;
+    for (const auto &[u, v] : replacements) {
+        int pos = line.find(u);
+        while (pos != string::npos) {
+            string new_line = line;
+            new_line.replace(pos, u.size(), v);
+            seen.emplace(new_line);
+            pos = line.find(u, pos + 1);
+        }
+    }
+    cout << seen.size() << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
-## Day 20: 
+### Part 2
 
-### Solution 1: 
+For this puzzle input, give ordinary element tokens weight 1, `Rn` and `Ar` weight 0, and `Y` weight −1. Each replacement increases the total weight by 1, including the first replacement from `e`, which starts at weight 1. The step count is therefore the number of element tokens minus the counts of `Rn` and `Ar`, twice the count of `Y`, and 1 for the starting molecule. The same final-line input convention applies.
 
-```py
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
 
+void solve() {
+    vector<pair<string, string>> replacements;
+    string line;
+    while (getline(cin, line)) {
+        if (line.find("=>") != string::npos) {
+            string u, v, arrow;
+            istringstream(line) >> u >> arrow >> v;
+            replacements.emplace_back(u, v);
+        }
+    }
+    int N = line.size();
+    int ans = -1;
+    for (int i = 0; i < N; ++i) {
+        if (isupper(line[i])) {
+            ans++;
+        }
+        if (line.substr(i, 2) == "Rn" || line.substr(i, 2) == "Ar") {
+            ans--;
+        } else if (line.substr(i, 1) == "Y") {
+            ans -= 2;
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+## Day 20
+
+### Part 1
+
+Try houses in increasing order. The elves that visit a house are exactly its divisors. Enumerate divisor pairs up to the square root, count a square root once, and stop when 10 times the divisor sum reaches the target.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+
+int calc(int v) {
+    int res = 0;
+    for (int i = 1; i * i <= v; ++i) {
+        if (v % i == 0) {
+            res += i;
+            if (i != v / i) {
+                res += (v / i);
+            }
+        }
+    }
+    return res;
+}
+
+void solve() {
+    cin >> N;
+    for (int v = 1; v <= N; ++v) {
+        int res = 10 * calc(v);
+        if (res >= N) {
+            cout << v << endl;
+            return;
+        }
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+### Part 2
+
+Process elves in increasing order and add each elf’s contribution to its first 50 multiples. After processing elf `v`, house `v` has received all its presents because no larger elf can visit it. Return the first house that reaches the target.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+
+void solve() {
+    cin >> N;
+    vector<int> dp(N + 1, 0);
+    for (int v = 1; v <= N; ++v) {
+        for (int i = 1; i <= 50; ++i) {
+            int x = i * v;
+            if (x > N) break;
+            dp[x] += 11 * v;
+        }
+        if (dp[v] >= N) {
+            cout << v << endl;
+            return;
+        }
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
 ## Day 21: 
@@ -969,9 +1347,11 @@ with open("big.txt", "r") as f:
     print(enemy)
 ```
 
-## Day 22: 
+## Day 22
 
-### Solution 1:  dijkstra algorithm
+### Part 1
+
+Use a min-heap keyed by mana spent to explore combat states. Each state tracks player and boss hit points, remaining mana, and the three effect timers.
 
 ```py
 with open("big.txt", "r") as f:
@@ -1014,6 +1394,101 @@ with open("big.txt", "r") as f:
             heapq.heappush(min_heap, (cost + 229, hp - enemy_dmg, rem_hp, mana - 229 + 101, max(0, shield - 2), max(0, poison - 2), 4))
     print("part 1:", cost)
 ```
+
+### Part 2
+
+Use Dijkstra’s algorithm with spell costs as edge weights. Each expansion applies the hard-mode loss of 1 hit point before the player’s effects, then tries affordable spells whose timed effects are inactive. Simulate the boss turn for each resulting state. The first win reached in heap order gives the minimum mana spent.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int boss_health, boss_damage;
+
+// Player HP, boss HP, mana, shield, poison, recharge.
+using State = array<int, 6>;
+using Node = pair<int, State>;
+
+constexpr int cost[] = {53, 73, 113, 173, 229};
+
+void effects(State& s) {
+    auto& [hp, boss, mana, shield, poison, recharge] = s;
+    if (shield > 0) --shield;
+    if (poison > 0) {
+        boss -= 3;
+        --poison;
+    }
+    if (recharge > 0) {
+        mana += 101;
+        --recharge;
+    }
+}
+
+void solve() {
+    string line;
+    getline(cin, line);
+    sscanf(line.c_str(), "Hit Points: %d", &boss_health);
+    getline(cin, line);
+    sscanf(line.c_str(), "Damage: %d", &boss_damage);
+    priority_queue<Node, vector<Node>, greater<Node>> minheap;
+    set<State> visited;
+    minheap.emplace(0, State{50, boss_health, 500, 0, 0, 0});
+    while (!minheap.empty()) {
+        auto [spent, s] = minheap.top();
+        minheap.pop();
+        if (s[1] <= 0) {
+            cout << spent << endl;
+            return;
+        }
+        if (visited.find(s) != visited.end()) continue;
+        visited.emplace(s);
+        // Player turn.
+        auto& [hp, boss, mana, shield, poison, recharge] = s;
+        if (--hp <= 0) continue;
+        effects(s);
+        if (boss <= 0) {
+            cout << spent << endl;
+            return;
+        }
+        for (int i = 0; i < 5; ++i) {
+            if (mana < cost[i]) continue;
+            if (i == 2 && shield > 0) continue;
+            if (i == 3 && poison > 0) continue;
+            if (i == 4 && recharge > 0) continue;
+            State next = s;
+            auto& [nhp, nboss, nmana, nshield, npoison, nrecharge] = next;
+            nmana -= cost[i];
+            if (i == 0) nboss -= 4;
+            if (i == 1) nboss -= 2, nhp += 2;
+            if (i == 2) nshield = 6;
+            if (i == 3) npoison = 6;
+            if (i == 4) nrecharge = 5;
+            // Boss turn.
+            if (nboss > 0) effects(next);
+            if (nboss > 0) {
+                nhp -= max(1, boss_damage - (nshield > 0 ? 7 : 0));
+                if (nhp <= 0) continue;
+            }
+            minheap.emplace(spent + cost[i], next);
+        }
+    }
+    cout << -1 << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+#### Earlier Python implementation
 
 ```py
 with open("big.txt", "r") as f:
@@ -1120,12 +1595,197 @@ with open("big.txt", "r") as f:
     print("part 1:", registers["b"])
 ```
 
-## Day 24: 
+## Day 24
 
-### Solution 1: 
+### Part 1
 
-```py
+Set the group weight to one third of the total. Enumerate first-group subsets in increasing package count, using a min-heap to try smaller products first within each count. For a candidate at the target weight, subset-sum DP checks whether the remaining packages can form a second group. The leftover packages then form the third group.
 
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+struct State {
+    int64 entanglement;
+    int sum;
+    int mask;
+    State(int64 entanglement, int sum, int mask) : entanglement(entanglement), sum(sum), mask(mask) {}
+    bool operator<(const State& other) const {
+        if (entanglement != other.entanglement) {
+            return entanglement > other.entanglement;
+        }
+        return sum < other.sum;
+    }
+};
+
+vector<int> A;
+
+bool reachable(const vector<int> &arr, int target) {
+    vector<bool> dp(target + 1, false);
+    dp[0] = true;
+    for (int x : arr) {
+        for (int t = target; t >= x; --t) {
+            dp[t] = dp[t] || dp[t - x];
+        }
+    }
+    return dp[target];
+}
+
+bool is_valid(int mask, int target) {
+    vector<int> arr;
+    int N = A.size();
+    for (int i = 0; i < N; ++i) {
+        if (!((mask >> i) & 1)) {
+            arr.emplace_back(A[i]);
+        }
+    }
+    return reachable(arr, target);
+}
+
+void solve() {
+    int x;
+    while (cin >> x) {
+        A.emplace_back(x);
+    }
+    int target = accumulate(A.begin(), A.end(), 0) / 3;
+    int N = A.size();
+    priority_queue<State> minheap;
+    unordered_set<int> seen;
+    for (int i = 0; i < N; ++i) {
+        minheap.emplace(A[i], A[i], 1 << i);
+    }
+    while (true) {
+        priority_queue<State> next_minheap;
+        while (!minheap.empty()) {
+            auto state = minheap.top();
+            minheap.pop();
+            if (seen.count(state.mask)) continue;
+            seen.emplace(state.mask);
+            if (state.sum == target && is_valid(state.mask, target)) {
+                cout << state.entanglement << endl;
+                return;
+            }
+            for (int i = 0; i < N; ++i) {
+                if (!((state.mask >> i) & 1)) {
+                    next_minheap.emplace(state.entanglement * A[i], state.sum + A[i], state.mask | (1 << i));
+                }
+            }
+        }
+        swap(minheap, next_minheap);
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
+```
+
+### Part 2
+
+Set the group weight to one quarter of the total and use the same ordering for first-group candidates. A two-dimensional subset-sum DP checks whether two disjoint groups of the target weight can be formed from the remaining packages. The packages left over form the fourth group.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+struct State {
+    int64 entanglement;
+    int sum;
+    int mask;
+    State(int64 entanglement, int sum, int mask) : entanglement(entanglement), sum(sum), mask(mask) {}
+    bool operator<(const State& other) const {
+        if (entanglement != other.entanglement) {
+            return entanglement > other.entanglement;
+        }
+        return sum < other.sum;
+    }
+};
+
+vector<int> A;
+
+bool reachable(const vector<int> &arr, int target) {
+    vector<vector<bool>> dp(target + 1, vector<bool>(target + 1, false));
+    dp[0][0] = true;
+    for (int x : arr) {
+        for (int t = target; t >= 0; --t) {
+            for (int s = target; s >= 0; --s) {
+                if (t >= x) {
+                    dp[t][s] = dp[t][s] || dp[t - x][s];
+                }
+                if (s >= x) {
+                    dp[t][s] = dp[t][s] || dp[t][s - x];
+                }
+            }
+        }
+    }
+    return dp[target][target];
+}
+
+bool is_valid(int mask, int target) {
+    vector<int> arr;
+    int N = A.size();
+    for (int i = 0; i < N; ++i) {
+        if (!((mask >> i) & 1)) {
+            arr.emplace_back(A[i]);
+        }
+    }
+    return reachable(arr, target);
+}
+
+void solve() {
+    int x;
+    while (cin >> x) {
+        A.emplace_back(x);
+    }
+    int target = accumulate(A.begin(), A.end(), 0) / 4;
+    int N = A.size();
+    priority_queue<State> minheap;
+    unordered_set<int> seen;
+    for (int i = 0; i < N; ++i) {
+        minheap.emplace(A[i], A[i], 1 << i);
+    }
+    while (true) {
+        priority_queue<State> next_minheap;
+        while (!minheap.empty()) {
+            auto state = minheap.top();
+            minheap.pop();
+            if (seen.count(state.mask)) continue;
+            seen.emplace(state.mask);
+            if (state.sum == target && is_valid(state.mask, target)) {
+                cout << state.entanglement << endl;
+                return;
+            }
+            for (int i = 0; i < N; ++i) {
+                if (!((state.mask >> i) & 1)) {
+                    next_minheap.emplace(state.entanglement * A[i], state.sum + A[i], state.mask | (1 << i));
+                }
+            }
+        }
+        swap(minheap, next_minheap);
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    const auto start = chrono::steady_clock::now();
+    solve();
+    const auto end = chrono::steady_clock::now();
+    const double elapsed_ms = chrono::duration<double, milli>(end - start).count();
+    cerr << "Runtime: " << fixed << setprecision(3) << elapsed_ms << " ms\n";
+    return 0;
+}
 ```
 
 ## Day 25: 

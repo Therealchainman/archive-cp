@@ -1367,3 +1367,262 @@ public:
     }
 };
 ```
+
+# Leetcode Weekly Contest 534
+
+## Q1
+
+### Solution 1: greedy, arithmetic
+
+Spend as much time as possible at the fast rate until level 70, then use the remaining time at the slow rate up to level 100. Each phase uses integer division to count affordable levels and deducts only the time spent on levels actually gained.
+
+This takes `O(1)` time and space.
+
+```cpp
+class Solution {
+private:
+    int calculate(const int x, const int rate, int &t, const int threshold) {
+        int levels = t / rate;
+        int y = min(threshold, x + levels);
+        int delta = max(0, y - x);
+        t -= delta * rate;
+        return max(x, y);
+    }
+public:
+    int maxLevel(int x, int fastRate, int slowRate, int t) {
+        int g = calculate(x, fastRate, t, 70);
+        int f = calculate(g, slowRate, t, 100);
+        return f;
+    }
+};
+```
+
+## Q2
+
+### Solution 1: occurrence matching
+
+Store the positions of each character in `t` and reverse each list so its earliest unused position is at the back. Scan `s` from left to right, matching each character to its next occurrence in `t` and adding the absolute difference between their indices.
+
+For strings of length `N) and a fixed alphabet of 26 letters, this takes `O(N)` time and space.
+
+```cpp
+using int64 = long long;
+class Solution {
+public:
+    int64 findPermutationDifference(string s, string t) {
+        int N = s.size();
+        int64 ans = 0;
+        vector<vector<int>> positions(26, vector<int>());
+        for (int i = 0; i < N; ++i) {
+            positions[t[i] - 'a'].emplace_back(i);
+        }
+        for (int i = 0; i < 26; ++i) {
+            reverse(positions[i].begin(), positions[i].end());
+        }
+        for (int i = 0; i < N; ++i) {
+            int v = s[i] - 'a';
+            int j = positions[v].back();
+            positions[v].pop_back();
+            ans += abs(i - j);
+        }
+        return ans;
+    }
+};
+```
+
+## Q3
+
+### Solution 1: compressed subarray states, bitwise AND, GCD
+
+Keep groups of subarrays ending at the previous index. Each group stores a common bitwise AND, a common GCD, and a count. Extend every group by the current value and merge adjacent groups that now have the same pair. Add the count of each extended group whose AND equals its GCD. The answer starts at `N` to include the single-element subarrays, and each singleton also enters the state for subsequent iterations.
+
+For `N` elements and `B` bits per input value, there are `O(B)` groups per endpoint. As a subarray extends to the left, a strict change in its AND clears at least one bit, and a strict decrease in its positive GCD at least halves it. With an `O(B)` GCD bound, the algorithm takes `O(NB²)` time and `O(B)` auxiliary space.
+
+```cpp
+using int64 = long long;
+using State = array<int, 3>;
+class Solution {
+public:
+    int64 countSubarrays(vector<int>& nums) {
+        int N = nums.size();
+        vector<State> arr, next_arr;
+        int64 ans = N;
+        for (int i = 0; i < N; ++i) {
+            next_arr.clear();
+            for (auto [a, g, c] : arr) {
+                a &= nums[i];
+                g = gcd(g, nums[i]);
+                if (!next_arr.empty() && next_arr.back()[0] == a && next_arr.back()[1] == g) {
+                    next_arr.back()[2] += c;
+                } else {
+                    next_arr.emplace_back(State{a, g, c});
+                }
+                if (a == g) {
+                    ans += c;
+                }
+            }
+            swap(arr, next_arr);
+            if (!arr.empty() && arr.back()[0] == nums[i] && arr.back()[1] == nums[i]) {
+                arr.back()[2]++;
+            } else {
+                arr.emplace_back(State{nums[i], nums[i], 1});
+            }
+        }
+        return ans;
+    }
+};
+```
+
+## Q4
+
+### Solution 1: offline queries, compressed subarray states, lazy segment tree
+
+Group queries by their right endpoint and sweep the array from left to right. At index `i`, maintain the same compressed AND and GCD states as in Q3, ordered by starting index. Each group represents a contiguous range of starts. For every group whose AND equals its GCD, add one to that range in the lazy segment tree.
+
+After processing index `i`, each tree position counts qualifying subarrays that start there and end at or before `i`. For a query `[l, i]`, the sum over starting positions in `[l, i]` therefore counts all qualifying subarrays inside the query.
+
+For `N` elements, `M` queries, and `B` bits per input value, this takes `O(NB² + (NB + M) log(N + 1))` time and `O(N + M + B)` space.
+
+```cpp
+using int64 = long long;
+using State = array<int, 3>;
+struct LazySegmentTree {
+    vector<int64> arr;
+    vector<int64> lazyTag;
+    int size;
+
+    struct Configuration {
+        const int64 neutral; // identity element for merge
+        const int noop; // identity element for lazy
+        function<int64(int64, int64)> merge; // combine two children
+        function<int64(int64, int64, int)> apply; // apply lazy tag to node value over length
+        function<int64(int64, int64)> compose; // merge two lazy tags
+    } config;
+
+    LazySegmentTree(int n, Configuration config) : config(config) { init(n); }
+
+    void init(int n) {
+        size = 1;
+        while (size < n) size *= 2;
+        arr.assign(2 * size, config.neutral);
+        lazyTag.assign(2 * size, config.noop);
+    }
+
+    void build(const vector<int64>& inputArr) {
+        copy(inputArr.begin(), inputArr.end(), arr.begin() + (size - 1));
+        for (int i = size - 2; i >= 0; --i) {
+            arr[i] = config.merge(arr[2 * i + 1], arr[2 * i + 2]);
+        }
+    }
+
+    bool is_leaf(int segment_right_bound, int segment_left_bound) {
+        return segment_right_bound - segment_left_bound == 1;
+    }
+
+    void push(int segment_idx, int segment_left_bound, int segment_right_bound) {
+        bool pendingUpdate = lazyTag[segment_idx] != config.noop;
+        if (is_leaf(segment_right_bound, segment_left_bound) || !pendingUpdate) return;
+        int left_segment_idx = 2 * segment_idx + 1, right_segment_idx = 2 * segment_idx + 2;
+        int children_segment_len = (segment_right_bound - segment_left_bound) >> 1;
+        lazyTag[left_segment_idx] = config.compose(lazyTag[left_segment_idx], lazyTag[segment_idx]);
+        lazyTag[right_segment_idx] = config.compose(lazyTag[right_segment_idx], lazyTag[segment_idx]);
+        arr[left_segment_idx] = config.apply(arr[left_segment_idx], lazyTag[segment_idx], children_segment_len);
+        arr[right_segment_idx] = config.apply(arr[right_segment_idx], lazyTag[segment_idx], children_segment_len);
+        lazyTag[segment_idx] = config.noop;
+    }
+
+    void update(int left, int right, int64 val) {
+        update(0, 0, size, left, right, val);
+    }
+
+    void update(int segment_idx, int segment_left_bound, int segment_right_bound, int left, int right, int64 val) {
+        // NO OVERLAP
+        if (right <= segment_left_bound || segment_right_bound <= left) return;
+        // COMPLETE OVERLAP
+        if (left <= segment_left_bound && segment_right_bound <= right) {
+            lazyTag[segment_idx] = config.compose(lazyTag[segment_idx], val);
+            int segment_len = segment_right_bound - segment_left_bound;
+            arr[segment_idx] = config.apply(arr[segment_idx], val, segment_len);
+            return;
+        }
+        // PARTIAL OVERLAP;
+        push(segment_idx, segment_left_bound, segment_right_bound);
+        int mid_point = (segment_left_bound + segment_right_bound) >> 1;
+        int left_segment_idx = 2 * segment_idx + 1, right_segment_idx = 2 * segment_idx + 2;
+        update(left_segment_idx, segment_left_bound, mid_point, left, right, val);
+        update(right_segment_idx, mid_point, segment_right_bound, left, right, val);
+        // pull
+        arr[segment_idx] = config.merge(arr[left_segment_idx], arr[right_segment_idx]);
+    }
+
+    int64 range_query(int left, int right) {
+        return range_query(0, 0, size, left, right);
+    }
+
+    int64 range_query(int segment_idx, int segment_left_bound, int segment_right_bound, int left, int right) {
+        // NO OVERLAP
+        if (right <= segment_left_bound || segment_right_bound <= left) return config.neutral;
+        // COMPLETE OVERLAP
+        if (left <= segment_left_bound && segment_right_bound <= right) {
+            return arr[segment_idx];
+        }
+        // PARTIAL OVERLAP
+        push(segment_idx, segment_left_bound, segment_right_bound);
+        int mid_point = (segment_left_bound + segment_right_bound) >> 1;
+        int left_segment_idx = 2 * segment_idx + 1, right_segment_idx = 2 * segment_idx + 2;
+        int64 left_res = range_query(left_segment_idx, segment_left_bound, mid_point, left, right);
+        int64 right_res = range_query(right_segment_idx, mid_point, segment_right_bound, left, right);
+        return config.merge(left_res, right_res);
+    }
+};
+LazySegmentTree::Configuration sumAddOps{
+    /*neutral*/ 0LL,
+    /*noop*/    0LL,
+    /*merge*/    [](int64 a, int64 b){ return a + b; },
+    /*apply*/   [](int64 nodeVal, int64 add, int len){ return nodeVal + add * 1LL * len; },
+    /*compose*/ [](int64 oldTag, int64 newTag){ return oldTag + newTag; } // first old, then new
+};
+class Solution {
+public:
+    vector<int64> countSubarrays(vector<int>& nums, vector<vector<int>>& queries) {
+        int N = nums.size(), M = queries.size();
+        vector<int64> ans(M, 0);
+        vector<vector<pair<int, int>>> reformed_queries(N, vector<pair<int, int>>());
+        LazySegmentTree seg(N, sumAddOps);
+        vector<State> arr, next_arr;
+        for (int i = 0; i < M; ++i) {
+            int l = queries[i][0], r = queries[i][1];
+            reformed_queries[r].emplace_back(l, i);
+        }
+        for (int i = 0; i < N; ++i) {
+            next_arr.clear();
+            for (auto [a, g, c] : arr) {
+                a &= nums[i];
+                g = gcd(g, nums[i]);
+                if (!next_arr.empty() && next_arr.back()[0] == a && next_arr.back()[1] == g) {
+                    next_arr.back()[2] += c;
+                } else {
+                    next_arr.emplace_back(State{a, g, c});
+                }
+            }
+            swap(arr, next_arr);
+            if (!arr.empty() && arr.back()[0] == nums[i] && arr.back()[1] == nums[i]) {
+                arr.back()[2]++;
+            } else {
+                arr.emplace_back(State{nums[i], nums[i], 1});
+            }
+            int left = 0;
+            for (const auto &[a, g, c] : arr) {
+                if (a == g) {
+                    seg.update(left, left + c, 1);
+                }
+                left += c;
+            }
+            for (const auto &[l, idx] : reformed_queries[i]) {
+                ans[idx] = seg.range_query(l, i + 1);
+            }
+        }
+        return ans;
+    }
+};
+```

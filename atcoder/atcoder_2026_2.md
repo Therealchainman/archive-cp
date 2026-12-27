@@ -2926,3 +2926,247 @@ int main() {
     return 0;
 }
 ```
+
+# Atcoder Beginner Contest 490
+
+[Contest problems](https://atcoder.jp/contests/abc490/tasks)
+
+## A
+
+### Solution 1: arithmetic
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int A, B, X, Y;
+
+void solve() {
+    cin >> A >> B >> X >> Y;
+    int ans = A * X + B * Y;
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## B
+
+### Solution 1: brute force, cyclic shifts
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<int> A, B;
+
+void solve() {
+    cin >> N;
+    A.resize(N);
+    B.resize(N);
+    for (int i = 0; i < N; i++) cin >> A[i];
+    for (int i = 0; i < N; i++) cin >> B[i];
+    int ans = 0;
+    for (int i = 0; i < N; ++i) {
+        int cand = 0;
+        for (int j = 0; j < N; ++j) {
+            if (A[j] == B[(i + j) % N]) {
+                cand++;
+            }
+        }
+        ans = max(ans, cand);
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## C
+
+### Solution 1: bitmask dynamic programming
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<string> grid;
+
+void solve() {
+    cin >> N;
+    grid.resize(2);
+    cin >> grid[0] >> grid[1];
+    vector<int> dp = {0, -1, -1}, ndp(3, 0);
+    for (int i = 0; i < N; ++i) {
+        ndp.assign(3, -1);
+        int blocked = 0;
+        if (grid[0][i] == '#') blocked |= 1;
+        if (grid[1][i] == '#') blocked |= 2;
+        for (int j = 0; j < 3; ++j) {
+            if (dp[j] == -1) continue;
+            for (int k = 0; k < 3; ++k) {
+                if (j & k) continue;
+                if (blocked & k) continue;
+                ndp[k] = max(ndp[k], dp[j] + __builtin_popcount(k));
+            }
+        }
+        swap(dp, ndp);
+    }
+    int ans = *max_element(dp.begin(), dp.end());
+    cout << ans << endl; 
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## D
+
+### Solution 1: subset enumeration, breadth-first search
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+const int INF = numeric_limits<int>::max();
+int N, M, Y;
+vector<int> P;
+vector<tuple<int, int, int>> edges;
+vector<vector<int>> adj;
+
+int bfs(int src) {
+    vector<bool> vis(N, false);
+    queue<int> q;
+    q.emplace(src);
+    vis[src] = true;
+    int steps = 0;
+    while (!q.empty()) {
+        int sz = q.size();
+        while (sz--) {
+            int u = q.front();
+            q.pop();
+            if (u == N - 1) {
+                return steps;
+            }
+            for (int v : adj[u]) {
+                if (!vis[v]) {
+                    vis[v] = true;
+                    q.emplace(v);
+                }
+            }
+        }
+        steps++;
+    }
+    return INF;
+}
+
+void solve() {
+    cin >> N >> M >> Y;
+    P.resize(8);
+    for (int i = 0; i < 8; ++i) cin >> P[i];
+    for (int i = 0; i < M; ++i) {
+        int u, v, c;
+        cin >> u >> v >> c;
+        u--, v--, c--;
+        edges.emplace_back(u, v, c);
+    }
+    int ans = INF;
+    for (int mask = 0; mask < (1 << 8); ++mask) {
+        int cost = 0;
+        for (int i = 0; i < 8; ++i) {
+            if ((mask >> i) & 1) {
+                cost += P[i];
+            }
+        }
+        if (cost > Y) continue;
+        adj.assign(N, vector<int>());
+        for (const auto &[u, v, c] : edges) {
+            if ((mask >> c) & 1) {
+                adj[u].emplace_back(v);
+                adj[v].emplace_back(u);
+            }
+        }
+        int cand = bfs(0);
+        ans = min(ans, cand);
+    }
+    if (ans == INF) {
+        cout << -1 << endl;
+    } else {
+        cout << ans << endl;
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
+
+## E
+
+### Solution 1: greedy, deque
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+int N, K;
+vector<int> A;
+
+void solve() {
+    cin >> N >> K;
+    A.resize(N);
+    for (int i = 0; i < N; ++i) cin >> A[i];
+    int64 ans = 0, cur = 0;
+    deque<pair<int, int>> dq;
+    for (int i = 0; i < N; ++i) {
+        while (!dq.empty() && dq.front().first <= i - K) {
+            cur -= dq.front().second;
+            dq.pop_front();
+        }
+        while (!dq.empty() && cur > A[i]) {
+            int64 delta = cur - A[i];
+            int take = min(delta, 1LL * dq.front().second);
+            dq.front().second -= take;
+            cur -= take;
+            if (dq.front().second == 0) dq.pop_front();
+        }
+        int take = max(0LL, A[i] - cur);
+        dq.emplace_back(i, take);
+        cur += take;
+        ans += take;
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
+```
