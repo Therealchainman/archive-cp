@@ -1,5 +1,35 @@
 # Advent of Code 2015
 
+## Table of contents
+
+| Day | Puzzle | Algorithmic concepts |
+| --- | --- | --- |
+| 1 | [Not Quite Lisp](#day-1) | Prefix sums, linear scanning |
+| 2 | [I Was Told There Would Be No Math](#day-2) | Geometry, arithmetic |
+| 3 | [Perfectly Spherical Houses in a Vacuum](#day-3) | Grid traversal, coordinate hashing |
+| 4 | [The Ideal Stocking Stuffer](#day-4) | MD5, brute-force search |
+| 5 | [Doesn't He Have Intern-Elves For This?](#day-5) | String pattern matching |
+| 6 | [Probably a Fire Hazard](#day-6) | 2D range updates, grid simulation |
+| 7 | [Some Assembly Required](#day-7) | Dependency graphs, bitwise operations, memoization |
+| 8 | [Matchsticks](#day-8) | String encoding, lexical parsing |
+| 9 | [All in a Single Night](#day-9) | Hamiltonian paths, traveling salesman problem |
+| 10 | [Elves Look, Elves Say](#day-10) | Run-length encoding |
+| 11 | [Corporate Policy](#day-11) | Base-26 arithmetic, constraint validation |
+| 12 | [JSAbacusFramework.io](#day-12) | JSON parsing, recursive tree traversal |
+| 13 | [Knights of the Dinner Table](#day-13) | Circular permutations, combinatorial optimization |
+| 14 | [Reindeer Olympics](#day-14) | Periodic functions, simulation |
+| 15 | [Science for Hungry People](#day-15) | Integer optimization, constrained enumeration |
+| 16 | [Aunt Sue](#day-16) | Constraint satisfaction |
+| 17 | [No Such Thing as Too Much](#day-17) | Subset sum, knapsack, combinatorics |
+| 18 | [Like a GIF For Your Yard](#day-18) | Cellular automata, Conway's Game of Life |
+| 19 | [Medicine for Rudolph](#day-19) | String rewriting, formal grammars, search |
+| 20 | [Infinite Elves and Infinite Houses](#day-20) | Number theory, divisor sums, sieving |
+| 21 | [RPG Simulator 20XX](#day-21) | Combinatorial optimization, combat simulation |
+| 22 | [Wizard Simulator 20XX](#day-22) | Dijkstra, implicit graphs, sparse DP |
+| 23 | [Opening the Turing Lock](#day-23) | Virtual machines, instruction sets, interpreters |
+| 24 | [It Hangs in the Balance](#day-24) | Equal-sum partitioning, subset search |
+| 25 | [Let It Snow](#day-25) | Modular exponentiation, triangular numbers |
+
 ## Day 1
 
 ### Part 1
