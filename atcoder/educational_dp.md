@@ -683,8 +683,180 @@ Take the adjacency matrix and multiple by itself and you will see you will calcu
 Drawing it out for the first case of taking walk of size 1 helps make it make sense. 
 
 ```cpp
+const int MOD = 1e9 + 7;
+int N;
+int64 K;
+vector<vector<int>> adj;
 
+template <int64 M>
+struct ModPlusTimes {
+    using T = int64;
+
+    static T zero() { return 0; }
+    static T one() { return 1 % M; }
+    static T add(T x, T y) { x += y; return x >= M ? x - M : x; }
+    static T mul(T x, T y) { return x * y % M; }
+};
+
+template <typename S>
+struct Matrix {
+    using T = typename S::T;
+    int rows, cols;
+    vector<vector<T>> a;
+
+    Matrix() : rows(0), cols(0) {}
+
+    Matrix(int rows, int cols)
+        : rows(rows), cols(cols), a(rows, vector<T>(cols, S::zero())) {}
+
+    vector<T>& operator[](int i) {
+        return a[i];
+    }
+
+    const vector<T>& operator[](int i) const {
+        return a[i];
+    }
+
+    static Matrix identity(int n) {
+        Matrix I(n, n);
+
+        for (int i = 0; i < n; i++) {
+            I[i][i] = S::one();
+        }
+
+        return I;
+    }
+
+    Matrix operator*(const Matrix& other) const {
+        assert(cols == other.rows);
+
+        Matrix result(rows, other.cols);
+
+        for (int i = 0; i < rows; i++) {
+            for (int k = 0; k < cols; k++) {
+                if (a[i][k] == S::zero()) continue;
+
+                for (int j = 0; j < other.cols; j++) {
+                    result[i][j] = S::add(result[i][j], S::mul(a[i][k], other[k][j]));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    Matrix pow(int64 exponent) const {
+        assert(rows == cols);
+
+        Matrix base = *this;
+        Matrix result = Matrix::identity(rows);
+
+        while (exponent > 0) {
+            if (exponent & 1) {
+                result = result * base;
+            }
+
+            exponent >>= 1;
+
+            // skip the last squaring: it is unused and can overflow
+            if (exponent > 0) {
+                base = base * base;
+            }
+        }
+
+        return result;
+    }
+};
+
+void solve() {
+    cin >> N >> K;
+    adj.assign(N, vector<int>(N, 0));
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            cin >> adj[i][j];
+        }
+    }
+    Matrix<ModPlusTimes<MOD>> T(N, N);
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            T[i][j] = adj[i][j];
+        }
+    }
+    Matrix<ModPlusTimes<MOD>> result = T.pow(K);
+    int64 ans = 0;
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            ans = (ans + result[i][j]) % MOD;
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
 ```
+
+## S - Digit Sum 
+
+### Solution 1:  digit dp, remainder math
+
+When you take the modulus is important, if you added cnt first and then % mod, it TLE.
+
+```py
+mod = int(1e9) + 7
+
+# dp state (index, remainder modulo D of digit sum, tight, zero)
+def main():
+    K = input()
+    D = int(input())
+    dp = Counter()
+    dp[(0, True, True)] = 1
+    for d in map(int, K):
+        ndp = Counter()
+        for (rem, tight, zero), cnt in dp.items():
+            for dig in range(10 if not tight else d + 1):
+                nrem, ntight, nzero = (rem + dig) % D, tight and dig == d, zero and dig == 0
+                ndp[(nrem, ntight, nzero)] = (ndp[(nrem, ntight, nzero)] + cnt) % mod
+        dp = ndp
+    ans = sum(cnt for (rem, _, zero), cnt in dp.items() if rem == 0 and not zero) % mod
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```
+
+### Solution 2:  Same as above but with arrays
+
+It is not that much, faster so the approach above is simpler to code anyway so probably recommend it. 
+
+```py
+from itertools import product
+mod = int(1e9) + 7
+
+# dp state (index, remainder modulo D of digit sum, tight, zero)
+def main():
+    K = input()
+    D = int(input())
+    dp = [[[0] * 2 for _ in range(2)] for _ in range(D)]
+    dp[0][1][1] = 1
+    for d in map(int, K):
+        ndp = [[[0] * 2 for _ in range(2)] for _ in range(D)]
+        for rem, tight, zero in product(range(D), range(2), range(2)):
+            for dig in range(10 if not tight else d + 1):
+                nrem, ntight, nzero = (rem + dig) % D, tight and dig == d, zero and dig == 0
+                ndp[nrem][ntight][nzero] = (ndp[nrem][ntight][nzero] + dp[rem][tight][zero]) % mod
+        dp = ndp
+    ans = sum(dp[0][t][0] for t in range(2)) % mod
+    print(ans)
+
+if __name__ == '__main__':
+    main()
+```
+
 
 ## T - Permutation
 
@@ -754,61 +926,3 @@ prefix and suffix product to calculate the parent product without including the 
 ```cpp
 
 ```
-
-## S - Digit Sum 
-
-### Solution 1:  digit dp, remainder math
-
-When you take the modulus is important, if you added cnt first and then % mod, it TLE.
-
-```py
-mod = int(1e9) + 7
-
-# dp state (index, remainder modulo D of digit sum, tight, zero)
-def main():
-    K = input()
-    D = int(input())
-    dp = Counter()
-    dp[(0, True, True)] = 1
-    for d in map(int, K):
-        ndp = Counter()
-        for (rem, tight, zero), cnt in dp.items():
-            for dig in range(10 if not tight else d + 1):
-                nrem, ntight, nzero = (rem + dig) % D, tight and dig == d, zero and dig == 0
-                ndp[(nrem, ntight, nzero)] = (ndp[(nrem, ntight, nzero)] + cnt) % mod
-        dp = ndp
-    ans = sum(cnt for (rem, _, zero), cnt in dp.items() if rem == 0 and not zero) % mod
-    print(ans)
-
-if __name__ == '__main__':
-    main()
-```
-
-### Solution 2:  Same as above but with arrays
-
-It is not that much, faster so the approach above is simpler to code anyway so probably recommend it. 
-
-```py
-from itertools import product
-mod = int(1e9) + 7
-
-# dp state (index, remainder modulo D of digit sum, tight, zero)
-def main():
-    K = input()
-    D = int(input())
-    dp = [[[0] * 2 for _ in range(2)] for _ in range(D)]
-    dp[0][1][1] = 1
-    for d in map(int, K):
-        ndp = [[[0] * 2 for _ in range(2)] for _ in range(D)]
-        for rem, tight, zero in product(range(D), range(2), range(2)):
-            for dig in range(10 if not tight else d + 1):
-                nrem, ntight, nzero = (rem + dig) % D, tight and dig == d, zero and dig == 0
-                ndp[nrem][ntight][nzero] = (ndp[nrem][ntight][nzero] + dp[rem][tight][zero]) % mod
-        dp = ndp
-    ans = sum(dp[0][t][0] for t in range(2)) % mod
-    print(ans)
-
-if __name__ == '__main__':
-    main()
-```
-

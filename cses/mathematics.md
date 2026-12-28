@@ -9,16 +9,104 @@
 
 ## Exponentiation
 
-### Solution 1:
+### Solution 1: binary exponentiation, modular arithmetic, bit manipulation
+
+Process the exponent one bit at a time, starting with the least significant bit. At bit $i$, the current base is $a^{2^i}$ modulo $10^9 + 7$. If the bit is set, multiply the running result by that power. Square the base to get the power for the next bit and shift the exponent right. Reducing each product modulo $10^9 + 7$ keeps both factors small enough for 64-bit multiplication.
+
+The powers of two at the set bit positions sum to $b$, so multiplying the corresponding powers of $a$ gives $a^b$ modulo $10^9 + 7$. When $b = 0$, the loop is skipped and the result stays at $1$, including for $0^0$. Each query takes $O(1 + \log(b + 1))$ time and $O(1)$ extra space.
 
 ```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+const int MOD = 1e9 + 7;
+int a, b;
+
+int64 exponentiation(int64 b, int64 p, int64 m) {
+    int64 res = 1;
+    while (p > 0) {
+        if (p & 1) res = (res * b) % m;
+        b = (b * b) % m;
+        p >>= 1;
+    }
+    return res;
+}
+
+void solve() {
+    cin >> a >> b;
+    int ans = exponentiation(a, b, MOD);
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
 ```
 
 ## Exponentiation II
 
-### Solution 1:
+### Solution 1: binary exponentiation, modular arithmetic, Fermat's little theorem
+
+Let $M = 10^9 + 7$ and $E = b^c$. The exponent $E$ can be too large to store, so first compute $r = b^c \bmod (M - 1)$ with binary exponentiation. When $a > 0$, the input bound $a \le 10^9 < M$ makes $a$ coprime to $M$. Since $M$ is prime, Fermat's little theorem gives $a^{M-1} \equiv 1 \pmod M$. Writing $E = q(M - 1) + r$ then gives
+
+$$
+a^E = (a^{M-1})^q a^r \equiv a^r \pmod M.
+$$
+
+A second call to binary exponentiation computes $a^r \bmod M$. Both calls use the same loop. For each set bit of the exponent, multiply the current power into the result. Squaring the base and shifting the exponent right advances to the next bit. Each multiplication is reduced under the modulus supplied to that call.
+
+**Zero base.** For $a = 0$, the answer is $1$ when $E = 0$ and $0$ when $E > 0$. This implementation can use $r$ for this case because, under these bounds, $r = 0$ exactly when $E = 0$:
+
+- If $c = 0$, then $E = 1$, including when $b = 0$.
+- If $b = 0$ and $c > 0$, then $E = 0$ and the outer call returns $1$.
+- If $b > 0$ and $c > 0$, then $M - 1 = 2 \cdot 500000003$ is a product of two distinct primes. The primality of $500000003$ can be checked by trial division through $22360$. If both primes divided $b^c$, both would divide $b$, making $b$ a positive multiple of $M - 1$. The bound $b \le 10^9 < M - 1$ rules this out.
+
+Each query takes $O(1 + \log(c + 1) + \log M)$ time and $O(1)$ extra space. The inputs and modular factors are at most $M - 1$, so their products fit in signed 64-bit integers.
 
 ```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+const int MOD = 1e9 + 7;
+int a, b, c;
+
+int64 exponentiation(int64 b, int64 p, int64 m) {
+    int64 res = 1;
+    while (p > 0) {
+        if (p & 1) res = (res * b) % m;
+        b = (b * b) % m;
+        p >>= 1;
+    }
+    return res;
+}
+
+void solve() {
+    cin >> a >> b >> c;
+    int ans = exponentiation(a, exponentiation(b, c, MOD - 1), MOD);
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
 ```
 
 ## Counting Divisors
@@ -640,9 +728,124 @@ signed main() {
 
 ## Fibonacci Numbers
 
-### Solution 1:
+### Solution 1: matrix exponentiation, linear recurrence, modular arithmetic
+
+Let $T$ be the matrix with rows $(1, 1)$ and $(1, 0)$. Multiplying the column vector $(F_k, F_{k-1})^{\mathsf T}$ by $T$ gives $(F_{k+1}, F_k)^{\mathsf T}$. Starting from $(F_1, F_0)^{\mathsf T} = (1, 0)^{\mathsf T}$, applying $T$ exactly $N - 1$ times produces $(F_N, F_{N-1})^{\mathsf T}$. Multiplication by $(1, 0)^{\mathsf T}$ selects the first column, so the top-left entry of $T^{N-1}$ is $F_N$.
+
+Binary exponentiation squares the current matrix power and multiplies it into the result whenever the corresponding exponent bit is set. The matrix operations reduce entries modulo $10^9 + 7$. For $N = 1$, the zero power gives the identity matrix and the answer is $1$. The code handles $N = 0$ directly.
+
+Each multiplication uses fixed-size $2 \times 2$ matrices, so the solution takes $O(1 + \log(N + 1))$ time and $O(1)$ extra space.
 
 ```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+const int MOD = 1e9 + 7;
+int64 N;
+
+template <int64 M>
+struct ModPlusTimes {
+    using T = int64;
+
+    static T zero() { return 0; }
+    static T one() { return 1 % M; }
+    static T add(T x, T y) { x += y; return x >= M ? x - M : x; }
+    static T mul(T x, T y) { return x * y % M; }
+};
+
+template <typename S>
+struct Matrix {
+    using T = typename S::T;
+    int rows, cols;
+    vector<vector<T>> a;
+
+    Matrix() : rows(0), cols(0) {}
+
+    Matrix(int rows, int cols)
+        : rows(rows), cols(cols), a(rows, vector<T>(cols, S::zero())) {}
+
+    vector<T>& operator[](int i) {
+        return a[i];
+    }
+
+    const vector<T>& operator[](int i) const {
+        return a[i];
+    }
+
+    static Matrix identity(int n) {
+        Matrix I(n, n);
+
+        for (int i = 0; i < n; i++) {
+            I[i][i] = S::one();
+        }
+
+        return I;
+    }
+
+    Matrix operator*(const Matrix& other) const {
+        assert(cols == other.rows);
+
+        Matrix result(rows, other.cols);
+
+        for (int i = 0; i < rows; i++) {
+            for (int k = 0; k < cols; k++) {
+                if (a[i][k] == S::zero()) continue;
+
+                for (int j = 0; j < other.cols; j++) {
+                    result[i][j] = S::add(result[i][j], S::mul(a[i][k], other[k][j]));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    Matrix pow(int64 exponent) const {
+        assert(rows == cols);
+
+        Matrix base = *this;
+        Matrix result = Matrix::identity(rows);
+
+        while (exponent > 0) {
+            if (exponent & 1) {
+                result = result * base;
+            }
+
+            exponent >>= 1;
+
+            // skip the last squaring: it is unused and can overflow
+            if (exponent > 0) {
+                base = base * base;
+            }
+        }
+
+        return result;
+    }
+};
+
+void solve() {
+    cin >> N;
+    if (N == 0) {
+        cout << 0 << endl;
+        return;
+    }
+    Matrix<ModPlusTimes<MOD>> T(2, 2);
+    T[0][0] = 1;
+    T[0][1] = 1;
+    T[1][0] = 1;
+    T[1][1] = 0;
+    Matrix<ModPlusTimes<MOD>> result = T.pow(N - 1);
+    cout << result[0][0] << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
 ```
 
 ## Throwing Dice
@@ -713,16 +916,236 @@ if __name__ == '__main__':
 
 ## Graph Paths I
 
-### Solution 1:
+### Solution 1:  matrix exponentiation + adjacency matrix + counting walks + (+, *) semiring
+
+Let A be the adjacency matrix where A[u][v] is the number of edges from u to v (multi-edges are counted). Then A^k[u][v] is the number of paths of length exactly k from u to v, because each multiplication step is C[u][w] = sum over v of A[u][v] * B[v][w]: it joins every path u -> v with every path v -> w through every middle node v. So the answer is A^K[0][N - 1], found with binary exponentiation in O(N^3 log K).
 
 ```cpp
+const int MOD = 1e9 + 7;
+
+template <int64 M>
+struct ModPlusTimes {
+    using T = int64;
+
+    static T zero() { return 0; }
+    static T one() { return 1 % M; }
+    static T add(T x, T y) { x += y; return x >= M ? x - M : x; }
+    static T mul(T x, T y) { return x * y % M; }
+};
+
+template <typename S>
+struct Matrix {
+    using T = typename S::T;
+    int rows, cols;
+    vector<vector<T>> a;
+
+    Matrix() : rows(0), cols(0) {}
+
+    Matrix(int rows, int cols)
+        : rows(rows), cols(cols), a(rows, vector<T>(cols, S::zero())) {}
+
+    vector<T>& operator[](int i) {
+        return a[i];
+    }
+
+    const vector<T>& operator[](int i) const {
+        return a[i];
+    }
+
+    static Matrix identity(int n) {
+        Matrix I(n, n);
+
+        for (int i = 0; i < n; i++) {
+            I[i][i] = S::one();
+        }
+
+        return I;
+    }
+
+    Matrix operator*(const Matrix& other) const {
+        assert(cols == other.rows);
+
+        Matrix result(rows, other.cols);
+
+        for (int i = 0; i < rows; i++) {
+            for (int k = 0; k < cols; k++) {
+                if (a[i][k] == S::zero()) continue;
+
+                for (int j = 0; j < other.cols; j++) {
+                    result[i][j] = S::add(result[i][j], S::mul(a[i][k], other[k][j]));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    Matrix pow(int64 exponent) const {
+        assert(rows == cols);
+
+        Matrix base = *this;
+        Matrix result = Matrix::identity(rows);
+
+        while (exponent > 0) {
+            if (exponent & 1) {
+                result = result * base;
+            }
+
+            exponent >>= 1;
+
+            // skip the last squaring: it is unused and can overflow
+            if (exponent > 0) {
+                base = base * base;
+            }
+        }
+
+        return result;
+    }
+};
+int N, M, K;
+vector<vector<int>> adj;
+
+void solve() {
+    cin >> N >> M >> K;
+    adj.assign(N, vector<int>(N, 0));
+    for (int i = 0; i < M; ++i) {
+        int u, v;
+        cin >> u >> v;
+        u--, v--;
+        adj[u][v]++;
+    }
+    Matrix<ModPlusTimes<MOD>> T(N, N);
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            T[i][j] = adj[i][j];
+        }
+    }
+    Matrix<ModPlusTimes<MOD>> result = T.pow(K);
+    int64 ans = result[0][N - 1];
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
 ```
 
 ## Graph Paths II
 
-### Solution 1:
+### Solution 1:  matrix exponentiation + min-plus semiring + tropical semiring + shortest walk of exactly k edges
+
+Same idea as Graph Paths I, but the matrix product uses (min, +) in place of (+, *): C[u][w] = min over v of A[u][v] + B[v][w]. A[u][v] is the smallest edge weight from u to v, or INF if there is no edge. (min, +) is still associative, so binary exponentiation still works. The identity matrix has 0 on the diagonal and INF everywhere else. A^K[0][N - 1] is the minimum cost of a path with exactly K edges, and if it is INF there is no such path, so print -1. O(N^3 log K).
 
 ```cpp
+int N, M, K;
+
+struct MinPlus {
+    using T = int64;
+    static constexpr T INF = numeric_limits<T>::max();
+
+    static T zero() { return INF; }
+    static T one() { return 0; }
+    static T add(T x, T y) { return min(x, y); }
+    static T mul(T x, T y) { return (x == INF || y == INF) ? INF : x + y; }
+};
+
+template <typename S>
+struct Matrix {
+    using T = typename S::T;
+    int rows, cols;
+    vector<vector<T>> a;
+
+    Matrix() : rows(0), cols(0) {}
+
+    Matrix(int rows, int cols)
+        : rows(rows), cols(cols), a(rows, vector<T>(cols, S::zero())) {}
+
+    vector<T>& operator[](int i) {
+        return a[i];
+    }
+
+    const vector<T>& operator[](int i) const {
+        return a[i];
+    }
+
+    static Matrix identity(int n) {
+        Matrix I(n, n);
+
+        for (int i = 0; i < n; i++) {
+            I[i][i] = S::one();
+        }
+
+        return I;
+    }
+
+    Matrix operator*(const Matrix& other) const {
+        assert(cols == other.rows);
+
+        Matrix result(rows, other.cols);
+
+        for (int i = 0; i < rows; i++) {
+            for (int k = 0; k < cols; k++) {
+                if (a[i][k] == S::zero()) continue;
+
+                for (int j = 0; j < other.cols; j++) {
+                    result[i][j] = S::add(result[i][j], S::mul(a[i][k], other[k][j]));
+                }
+            }
+        }
+
+        return result;
+    }
+
+    Matrix pow(int64 exponent) const {
+        assert(rows == cols);
+
+        Matrix base = *this;
+        Matrix result = Matrix::identity(rows);
+
+        while (exponent > 0) {
+            if (exponent & 1) {
+                result = result * base;
+            }
+
+            exponent >>= 1;
+
+            // skip the last squaring: it is unused and can overflow
+            if (exponent > 0) {
+                base = base * base;
+            }
+        }
+
+        return result;
+    }
+};
+
+void solve() {
+    cin >> N >> M >> K;
+    Matrix<MinPlus> T(N, N);
+    for (int i = 0; i < M; ++i) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        u--, v--;
+        T[u][v] = min(T[u][v], 1LL * w);
+    }
+    Matrix<MinPlus> result = T.pow(K);
+    int64 ans = result[0][N - 1];
+    if (ans == MinPlus::INF) {
+        cout << -1 << endl;
+    } else {
+        cout << ans << endl;
+    }
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    solve();
+    return 0;
+}
 ```
 
 ## System of Linear Equations
