@@ -10,28 +10,28 @@
 
 ### The Lord of the Wings
 
-| Puzzle | Algorithmic concepts |
-| --- | --- |
-| [Quest 1](#quest-1-1) | Integer square roots, math |
-| [Quest 2](#quest-2) | Topological sort, Kahn's algorithm |
-| [Quest 3](#quest-3) | Mixed-radix numbers, brute force |
-| [Quest 4](#quest-4) | Sorting, competition ranking |
-| [Quest 5](#quest-5) | Flood fill, cellular automata |
-| [Quest 6](#quest-6) | Graph reachability, DFS |
-| [Quest 7](#quest-7) | Path-counting DP, simulation |
-| [Quest 8](#quest-8) | Line of sight, ray casting, simulation |
-| [Quest 9](#quest-9) | Event-driven simulation, priority queue |
-| [Quest 10](#quest-10) | Simulation, cycle detection |
-| [Quest 11](#quest-11) | All-pairs BFS, brute force |
-| [Quest 12](#quest-12) | Connected components, bipartite matching, Kőnig's theorem |
-| [Quest 13](#quest-13) | Modular arithmetic, relative motion |
-| [Quest 14](#quest-14) | Minimum spanning tree, Kruskal, union-find |
-| [Quest 15](#quest-15) | State-space BFS, min-plus matrix exponentiation |
-| [Quest 16](#quest-16) | Run-length encoding, two pointers, simulation |
-| [Quest 17](#quest-17) | BFS, flood fill, perimeter |
-| [Quest 18](#quest-18) | Monotonic stack, trapping rain water |
-| [Quest 19](#quest-19) | Bitmasks, permutations, greedy |
-| [Quest 20](#quest-20) | Seven-segment display, brute force, base 11 |
+| Quest | Puzzle | Algorithmic concepts |
+| --- | --- | --- |
+| 1 | [The Coneservation](#quest-1-1) | Integer square roots, math |
+| 2 | [The Axeperiment](#quest-2) | Topological sort, Kahn's algorithm |
+| 3 | [The ISOlation](#quest-3) | Mixed-radix numbers, brute force |
+| 4 | [The Rankening](#quest-4) | Sorting, competition ranking |
+| 5 | [The Cartograffity](#quest-5) | Flood fill, cellular automata |
+| 6 | [The Nullspiracy](#quest-6) | Graph reachability, DFS |
+| 7 | [The Explouding](#quest-7) | Path-counting DP, simulation |
+| 8 | [The Entgineering](#quest-8) | Line of sight, ray casting, simulation |
+| 9 | [The Sulphurprise](#quest-9) | Event-driven simulation, priority queue |
+| 10 | [The Phantasmagorithm](#quest-10) | Simulation, cycle detection |
+| 11 | [The Portalignment](#quest-11) | All-pairs BFS, brute force |
+| 12 | [The Castastrophe](#quest-12) | Connected components, bipartite matching, Kőnig's theorem |
+| 13 | [The Tickursion](#quest-13) | Modular arithmetic, relative motion |
+| 14 | [The Shardorithm](#quest-14) | Minimum spanning tree, Kruskal, union-find |
+| 15 | [The Explavigation](#quest-15) | State-space BFS, min-plus matrix exponentiation |
+| 16 | [The Sortcery](#quest-16) | Run-length encoding, two pointers, simulation |
+| 17 | [The Lavairynth](#quest-17) | BFS, flood fill, perimeter |
+| 18 | [The Keyometry](#quest-18) | Monotonic stack, trapping rain water |
+| 19 | [The Glasscraft](#quest-19) | Bitmasks, permutations, greedy |
+| 20 | [The Matchmatics](#quest-20) | Seven-segment display, brute force, base 11 |
 
 # Melody Made of Code [ No. 3 ]
 

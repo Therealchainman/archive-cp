@@ -1,5 +1,30 @@
 # Everybody Codes 2025
 
+## Table of contents
+
+| Quest | Puzzle | Algorithmic concepts |
+| --- | --- | --- |
+| 1 | [Whispers in the Shell](#quest-1-whispers-in-the-shell) | Modular arithmetic, swapping |
+| 2 | [From Complex to Clarity](#quest-2-from-complex-to-clarity) | Complex numbers, brute force |
+| 3 | [The Deepest Fit](#quest-3-the-deepest-fit) | Deduplication, frequency counting |
+| 4 | [Teeth of the Wind](#quest-4-teeth-of-the-wind) | Gear ratios, math |
+| 5 | [Fishbone Order](#quest-5-fishbone-order) | Greedy placement, sorting, custom comparator |
+| 6 | [Mentorship Matrix](#quest-6-mentorship-matrix) | Sliding window, pair counting |
+| 7 | [Namegraph](#quest-7-namegraph) | Adjacency list, BFS |
+| 8 | [The Art of Connection](#quest-8-the-art-of-connection) | Modular arithmetic, pair counting |
+| 9 | [Encoded in the Scales](#quest-9-encoded-in-the-scales) | Brute force, tree, connected components, DFS |
+| 10 | [Feast on the Board](#quest-10-feast-on-the-board) | Knight moves, BFS, grid simulation |
+| 11 | [The Scout Duck Protocol](#quest-11-the-scout-duck-protocol) | Simulation, map, set |
+| 12 | [One Spark to Burn Them All](#quest-12-one-spark-to-burn-them-all) | Grid, DFS, flood fill |
+| 13 | [Unlocking the Mountain](#quest-13-unlocking-the-mountain) | Modular arithmetic, intervals |
+| 14 | [The Game of Light](#quest-14-the-game-of-light) | Grid simulation, cycle detection |
+| 15 | [Definitely Not a Maze](#quest-15-definitely-not-a-maze) | BFS, grid |
+| 16 | [Harmonics of Stone](#quest-16-harmonics-of-stone) | Counting multiples, greedy, binary search |
+| 17 | [Deadline-Driven Development](#quest-17-deadline-driven-development) | Euclidean distance, Dijkstra, grid |
+| 18 | [When Roots Remember](#quest-18-when-roots-remember) | Topological sort, DAG, regex parsing |
+| 19 | [Flappy Quack](#quest-19-flappy-quack) | Dynamic programming, algebra |
+| 20 | [Dream in Triangles](#quest-20-dream-in-triangles) | BFS, grid, rotation |
+
 # Quest 1: Whispers in the Shell
 
 ## Part 2
