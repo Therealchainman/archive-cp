@@ -1626,3 +1626,105 @@ public:
     }
 };
 ```
+
+## Leetcode Weekly Contest 525
+
+## Q1
+
+### Solution 1: bit counting, arithmetic
+
+```cpp
+class Solution {
+public:
+    int calculateScore(int a, int b) {
+        int s1 = __builtin_popcount(a), s2 = __builtin_popcount(b);
+        if (s1 >= s2) return s1 * s2;
+        return s2 / s1;
+    }
+};
+```
+
+## Q2
+
+### Solution 1: digit sorting, greedy
+
+```cpp
+using int64 = long long;
+class Solution {
+private:
+    int64 calc(int x) {
+        string cx = to_string(x);
+        sort(cx.rbegin(), cx.rend());
+        return stoll(cx) - x;
+    }
+public:
+    int64 maximizeSum(vector<int>& nums, int k) {
+        int64 ans = 0;
+        int N = nums.size();
+        vector<int64> gains(N, 0);
+        for (int i = 0; i < N; ++i) {
+            ans += nums[i];
+            gains[i] = calc(nums[i]);
+        }
+        sort(gains.rbegin(), gains.rend());
+        for (int i = 0; i < k; ++i) {
+            ans += gains[i];
+        }
+        return ans;
+    }
+};
+```
+
+## Q3 and Q4
+
+### Solution 1: occurrence lists, ordered set, triangular numbers
+
+```cpp
+const int MAXN = 1e5 + 5;
+
+class Solution {
+public:
+    int countStaircase(vector<int>& nums) {
+        int N = nums.size(), ans = 0;
+        vector<vector<int>> occ(MAXN);
+        vector<int> idx(N);
+        set<int> firsts;
+        // Precompute occurrence positions.
+        for (int i = 0; i < N; ++i) {
+            int x = nums[i];
+            idx[i] = occ[x].size();
+            if (occ[x].empty()) {
+                firsts.emplace(i);
+            }
+            occ[x].emplace_back(i);
+        }
+
+        for (int l = 0; l < N; ++l) {
+            int k = 0, need = -1;
+            // Distinct values in first-appearance order.
+            for (int p : firsts) {
+                ++k;
+                int r = l + k * (k + 1) / 2 - 1;
+                if (r >= N) break;
+                int x = nums[p];
+                // Find the kth occurrence of x
+                // starting from position p.
+                int j = idx[p] + k - 1;
+                if (j >= occ[x].size()) break;
+                need = max(need, occ[x][j]);
+                if (need == r) {
+                    ans++;
+                }
+            }
+            // Advance the left boundary.
+            firsts.erase(l);
+            int x = nums[l];
+            int j = idx[l] + 1;
+            if (j < occ[x].size()) {
+                firsts.emplace(occ[x][j]);
+            }
+        }
+        return ans;
+    }
+};
+```

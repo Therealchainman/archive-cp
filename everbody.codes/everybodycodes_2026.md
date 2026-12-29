@@ -7,14 +7,16 @@
 | Puzzle | Algorithmic concepts |
 | --- | --- |
 | [Quest 1](#quest-1) | Regex parsing, binary encoding, sorting |
+| [Quest 2](#quest-2) | Sparse infinite grid, simulation, flood fill |
+| [Quest 3](#quest-3) | Binary trees, DFS, in-order traversal |
 
 ### The Lord of the Wings
 
 | Quest | Puzzle | Algorithmic concepts |
 | --- | --- | --- |
 | 1 | [The Coneservation](#quest-1-1) | Integer square roots, math |
-| 2 | [The Axeperiment](#quest-2) | Topological sort, Kahn's algorithm |
-| 3 | [The ISOlation](#quest-3) | Mixed-radix numbers, brute force |
+| 2 | [The Axeperiment](#quest-2-1) | Topological sort, Kahn's algorithm |
+| 3 | [The ISOlation](#quest-3-1) | Mixed-radix numbers, brute force |
 | 4 | [The Rankening](#quest-4) | Sorting, competition ranking |
 | 5 | [The Cartograffity](#quest-5) | Flood fill, cellular automata |
 | 6 | [The Nullspiracy](#quest-6) | Graph reachability, DFS |
@@ -173,36 +175,602 @@ void solve() {
 }
 ```
 
-##
+# Quest 2
 
-### Solution 1: 
+## Part 1
+
+### Solution 1: grid, simulation, cyclic direction order
+
+Walk from `@` trying directions in the fixed cycle up, right, down, left. The direction index carries over between moves, so each move starts trying from the direction after the last one used. Skip cells that are outside the grid or already visited, and count steps until the walker stands on `#`.
 
 ```cpp
+vector<string> grid;
+int R, C;
 
+int dr[4] = {-1, 0, 1, 0};
+int dc[4] = {0, 1, 0, -1};
+
+bool in_bounds(int r, int c) {
+    return r >= 0 && r < R && c >= 0 && c < C;
+}
+
+int bfs(int sr, int sc) {
+    int r = sr, c = sc;
+    vector<vector<bool>> vis(R, vector<bool>(C, false));
+    vis[sr][sc] = true;
+    int steps = 0, d = -1;
+    while (true) {
+        if (grid[r][c] == '#') {
+            return steps;
+        }
+        bool moved = false;
+        for (int i = 0; i < 4; ++i) {
+            d++;
+            d %= 4;
+            int nr = r + dr[d], nc = c + dc[d];
+            if (in_bounds(nr, nc) && !vis[nr][nc]) {
+                vis[nr][nc] = true;
+                r = nr, c = nc;
+                moved = true;
+                break;
+            }
+        }
+        if (!moved) break;
+        ++steps;
+    }
+    return -1;
+}
+
+void solve() {
+    string line;
+    while (getline(cin, line)) {
+        grid.emplace_back(line);
+    }
+    R = grid.size(), C = grid[0].size();
+    for (int r = 0; r < R; ++r) {
+        for (int c = 0; c < C; ++c) {
+            if (grid[r][c] == '@') {
+                int ans = bfs(r, c);
+                cout << ans << endl;
+                return;
+            }
+        }
+    }
+}
 ```
 
-##
+## Part 2
 
-### Solution 1: 
+### Solution 1: sparse grid, infinite grid, simulation, flood fill, enclosed regions
+
+The walk is no longer limited to the input, so the grid is infinite. Store occupied cells sparsely in a `set<pair<int, int>>` instead of an array. The `#` cell counts as occupied from the start. After each move, flood fill from each empty neighbor of the walker. If the fill reaches the edge of the bounding box of the walker's path, that region is open. Otherwise it is enclosed and every cell in it is marked occupied. The answer is the step count when all four neighbors of `#` are occupied.
 
 ```cpp
+const int INF = numeric_limits<int>::max();
+vector<string> grid;
+int R, C, max_r, max_c, min_r, min_c;
 
+int dr[4] = {-1, 0, 1, 0};
+int dc[4] = {0, 1, 0, -1};
+
+bool is_surrounded(int r, int c, const set<pair<int, int>>& vis) {
+    for (int i = 0; i < 4; ++i) {
+        int nr = r + dr[i], nc = c + dc[i];
+        if (!vis.count({nr, nc})) {
+            return false;
+        }
+    }
+    return true;
+}
+
+void fill_enclosed(int r, int c, set<pair<int, int>> &vis) {
+    for (int i = 0; i < 4; ++i) {
+        set<pair<int, int>> seen;
+        stack<pair<int, int>> stk;
+        int nr = r + dr[i], nc = c + dc[i];
+        if (!vis.count({nr, nc})) {
+            stk.emplace(nr, nc);
+            seen.emplace(nr, nc);
+        }
+        bool outside = false;
+        while (!stk.empty()) {
+            auto [cr, cc] = stk.top();
+            stk.pop();
+            if (cr <= min_r || cr >= max_r || cc <= min_c || cc >= max_c) {
+                outside = true;
+                break;
+            }
+            for (int i = 0; i < 4; ++i) {
+                int nr = cr + dr[i], nc = cc + dc[i];
+                if (!seen.count({nr, nc}) && !vis.count({nr, nc})) {
+                    seen.emplace(nr, nc);
+                    stk.emplace(nr, nc);
+                }
+            }
+        }
+        if (!outside) {
+            for (const auto& p : seen) {
+                vis.emplace(p);
+            }
+        }
+    }
+}
+
+int propagate(int sr, int sc) {
+    int r = sr, c = sc;
+    set<pair<int, int>> vis;
+    vis.emplace(sr, sc);
+    int steps = 0, d = -1;
+    int tr = -1, tc = -1;
+    for (int i = 0; i < R; ++i) {
+        for (int j = 0; j < C; ++j) {
+            if (grid[i][j] == '#') {
+                tr = i, tc = j;
+                break;
+            }
+        }
+        if (tr != -1) break;
+    }
+    vis.emplace(tr, tc);
+    min_r = min_c = INF;
+    max_r = max_c = -INF;
+    while (true) {
+        min_r = min(min_r, r);
+        min_c = min(min_c, c);
+        max_r = max(max_r, r);
+        max_c = max(max_c, c);
+        fill_enclosed(r, c, vis);
+        if (is_surrounded(tr, tc, vis)) {
+            return steps;
+        }
+        bool moved = false;
+        for (int i = 0; i < 4; ++i) {
+            d++;
+            d %= 4;
+            int nr = r + dr[d], nc = c + dc[d];
+            if (!vis.count({nr, nc})) {
+                vis.emplace(nr, nc);
+                r = nr, c = nc;
+                moved = true;
+                break;
+            }
+        }
+        if (!moved) break;
+        ++steps;
+    }
+    return -1;
+}
+
+void solve() {
+    string line;
+    while (getline(cin, line)) {
+        grid.emplace_back(line);
+    }
+    R = grid.size(), C = grid[0].size();
+    for (int r = 0; r < R; ++r) {
+        for (int c = 0; c < C; ++c) {
+            if (grid[r][c] == '@') {
+                int ans = propagate(r, c);
+                cout << ans << endl;
+                return;
+            }
+        }
+    }
+}
 ```
 
-##
+## Part 3
 
-### Solution 1: 
+### Solution 1: sparse grid, infinite grid, simulation, flood fill, multiple targets
+
+Same sparse flood-fill simulation, with three changes. Every `#` starts occupied, and pockets already enclosed by them are filled before the walk. The bounding box starts as the box around the targets. The direction cycle repeats each direction three times (`d / 3` over 12 slots). The walk ends when every target has all four neighbors occupied.
 
 ```cpp
+const int INF = numeric_limits<int>::max();
+vector<string> grid;
+int R, C, max_r, max_c, min_r, min_c;
 
+int dr[4] = {-1, 0, 1, 0};
+int dc[4] = {0, 1, 0, -1};
+
+bool is_surrounded(const vector<pair<int, int>>& targets, const set<pair<int, int>>& vis) {
+    for (const auto& [r, c] : targets) {
+        for (int i = 0; i < 4; ++i) {
+            int nr = r + dr[i], nc = c + dc[i];
+            if (!vis.count({nr, nc})) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void fill_enclosed(int r, int c, set<pair<int, int>> &vis) {
+    for (int i = 0; i < 4; ++i) {
+        set<pair<int, int>> seen;
+        stack<pair<int, int>> stk;
+        int nr = r + dr[i], nc = c + dc[i];
+        if (!vis.count({nr, nc})) {
+            stk.emplace(nr, nc);
+            seen.emplace(nr, nc);
+        }
+        bool outside = false;
+        while (!stk.empty()) {
+            auto [cr, cc] = stk.top();
+            stk.pop();
+            if (cr <= min_r || cr >= max_r || cc <= min_c || cc >= max_c) {
+                outside = true;
+                break;
+            }
+            for (int i = 0; i < 4; ++i) {
+                int nr = cr + dr[i], nc = cc + dc[i];
+                if (!seen.count({nr, nc}) && !vis.count({nr, nc})) {
+                    seen.emplace(nr, nc);
+                    stk.emplace(nr, nc);
+                }
+            }
+        }
+        if (!outside) {
+            for (const auto& p : seen) {
+                vis.emplace(p);
+            }
+        }
+    }
+}
+
+int propagate(int sr, int sc) {
+    int r = sr, c = sc;
+    set<pair<int, int>> vis;
+    vis.emplace(sr, sc);
+    int steps = 0, d = -1;
+    vector<pair<int, int>> targets;
+    min_r = min_c = INF;
+    max_r = max_c = -INF;
+    for (int i = 0; i < R; ++i) {
+        for (int j = 0; j < C; ++j) {
+            if (grid[i][j] == '#') {
+                targets.emplace_back(i, j);
+                vis.emplace(i, j);
+                min_r = min(min_r, i);
+                min_c = min(min_c, j);
+                max_r = max(max_r, i);
+                max_c = max(max_c, j);
+            }
+        }
+    }
+    for (int i = 0; i < R; ++i) {
+        for (int j = 0; j < C; ++j) {
+            if (grid[i][j] == '#') {
+                fill_enclosed(i, j, vis);
+            }
+        }
+    }
+    while (true) {
+        min_r = min(min_r, r);
+        min_c = min(min_c, c);
+        max_r = max(max_r, r);
+        max_c = max(max_c, c);
+        fill_enclosed(r, c, vis);
+        if (is_surrounded(targets, vis)) {
+            return steps;
+        }
+        bool moved = false;
+        for (int i = 0; i < 12; ++i) {
+            d++;
+            d %= 12;
+            int nr = r + dr[d / 3], nc = c + dc[d / 3];
+            if (!vis.count({nr, nc})) {
+                vis.emplace(nr, nc);
+                r = nr, c = nc;
+                moved = true;
+                break;
+            }
+        }
+        if (!moved) break;
+        ++steps;
+    }
+    return -1;
+}
+
+void solve() {
+    string line;
+    while (getline(cin, line)) {
+        grid.emplace_back(line);
+    }
+    R = grid.size(), C = grid[0].size();
+    for (int r = 0; r < R; ++r) {
+        for (int c = 0; c < C; ++c) {
+            if (grid[r][c] == '@') {
+                int ans = propagate(r, c);
+                cout << ans << endl;
+                return;
+            }
+        }
+    }
+}
 ```
 
-##
+# Quest 3
 
-### Solution 1: 
+## Part 1
+
+### Solution 1: binary tree, dfs, in-order traversal
+
+Build the tree in input order: the first node is the root, and each later node goes into the first free socket whose name exactly matches its plug. The search tries the left subtree first, then the node's own left socket, then the right subtree, then the node's own right socket. Then do an in-order traversal and sum `id * position`.
 
 ```cpp
+int ans;
+struct Node {
+    int id;
+    string plug, leftSocket, rightSocket, data;
 
+    Node* left = nullptr;
+    Node* right = nullptr;
+
+    Node(int id, const string& plug, const string& leftSocket,
+         const string& rightSocket, const string& data)
+        : id(id), plug(plug), leftSocket(leftSocket),
+          rightSocket(rightSocket), data(data) {}
+};
+
+bool dfs(Node* node, Node* new_node) {
+    if (!node) return false;
+
+    if (dfs(node->left, new_node)) {
+        return true;
+    } else if (!node->left && node->leftSocket == new_node->plug) {
+        node->left = new_node;
+        return true;
+    }
+    if (dfs(node->right, new_node)) {
+        return true;
+    } else if (!node->right && node->rightSocket == new_node->plug) {
+        node->right = new_node;
+        return true;
+    }
+    return false;
+}
+
+void dfs1(Node* node, int &counter) {
+    if (!node) return;
+    dfs1(node->left, counter);
+    counter++;
+    ans += node->id * counter;
+    dfs1(node->right, counter);
+}
+
+void solve() {
+    string line;
+    Node* root = nullptr;
+    while (getline(cin, line)) {
+        int id;
+        char plugBuf[64], leftBuf[64], rightBuf[64], dataBuf[64];
+        sscanf(line.c_str(), "id=%d, plug=%63[^,], leftSocket=%63[^,], rightSocket=%63[^,], data=%63s",&id, plugBuf, leftBuf, rightBuf, dataBuf);
+        string plug = plugBuf, leftSocket = leftBuf, rightSocket = rightBuf, data = dataBuf;
+        Node* node = new Node(id, plug, leftSocket, rightSocket, data);
+        if (!root) root = node;
+        else dfs(root, node);
+    }
+    ans = 0;
+    int counter = 0;
+    dfs1(root, counter);
+    cout << ans << endl;
+}
+```
+
+## Part 2
+
+### Solution 1: binary tree, dfs, partial matching, in-order traversal
+
+Same tree building and in-order checksum, but each connector is now a color and a shape. A plug fits a socket when either the color or the shape matches, which is what `Connector::operator==` checks.
+
+```cpp
+struct Color {
+    string name;
+    Color(const string& name) : name(name) {}
+};
+struct Shape {
+    string name;
+    Shape(const string& name) : name(name) {}
+};
+struct Connector {
+    Color color;
+    Shape shape;
+    Connector(const Color& color, const Shape& shape) : color(color), shape(shape) {}
+    bool operator==(const Connector& other) const {
+        return color.name == other.color.name || shape.name == other.shape.name;
+    }
+};
+
+int ans;
+struct Node {
+    int id;
+    Connector plug, leftSocket, rightSocket;
+    string data;
+
+    Node* left = nullptr;
+    Node* right = nullptr;
+
+    Node(int id, const Connector& plug, const Connector& leftSocket,
+         const Connector& rightSocket, const string& data)
+        : id(id), plug(plug), leftSocket(leftSocket),
+          rightSocket(rightSocket), data(data) {}
+};
+
+bool dfs(Node* node, Node* new_node) {
+    if (!node) return false;
+
+    if (dfs(node->left, new_node)) {
+        return true;
+    } else if (!node->left && node->leftSocket == new_node->plug) {
+        node->left = new_node;
+        return true;
+    }
+    if (dfs(node->right, new_node)) {
+        return true;
+    } else if (!node->right && node->rightSocket == new_node->plug) {
+        node->right = new_node;
+        return true;
+    }
+    return false;
+}
+
+void dfs1(Node* node, int &counter) {
+    if (!node) return;
+    dfs1(node->left, counter);
+    counter++;
+    ans += node->id * counter;
+    dfs1(node->right, counter);
+}
+
+void solve() {
+    string line;
+    Node* root = nullptr;
+    while (getline(cin, line)) {
+        int id;
+        char plugColorBuf[64], plugShapeBuf[64];
+        char leftColorBuf[64], leftShapeBuf[64];
+        char rightColorBuf[64], rightShapeBuf[64];
+        char dataBuf[64];
+        if (sscanf(line.c_str(), "id=%d, plug=%63s %63[^,], leftSocket=%63s %63[^,], rightSocket=%63s %63[^,], data=%63s",
+                   &id, plugColorBuf, plugShapeBuf, leftColorBuf, leftShapeBuf, rightColorBuf, rightShapeBuf, dataBuf) != 8) continue;
+        Color plugColor(plugColorBuf), leftColor(leftColorBuf), rightColor(rightColorBuf);
+        Shape plugShape(plugShapeBuf), leftShape(leftShapeBuf), rightShape(rightShapeBuf);
+        Connector plug(plugColor, plugShape), leftSocket(leftColor, leftShape), rightSocket(rightColor, rightShape);
+        string data = dataBuf;
+        Node* node = new Node(id, plug, leftSocket, rightSocket, data);
+        if (!root) root = node;
+        else dfs(root, node);
+    }
+    ans = 0;
+    int counter = 0;
+    dfs1(root, counter);
+    cout << ans << endl;
+}
+```
+
+## Part 3
+
+### Solution 1: binary tree, dfs, node replacement, in-order traversal
+
+A socket and a plug now form a bond: strong if both color and shape match, weak if one matches, none otherwise. Walking the tree, each socket is checked before its subtree. If the incoming node bonds better than the current child (an empty socket or a weak bond beaten by a strong one), swap them. The displaced subtree becomes the new incoming node and keeps searching from that point. Restart from the root until nothing is left to place, then compute the same in-order checksum.
+
+```cpp
+enum class Bond {
+    None,
+    Weak,
+    Strong
+};
+
+struct Color {
+    string name;
+    Color(const string& name) : name(name) {}
+};
+struct Shape {
+    string name;
+    Shape(const string& name) : name(name) {}
+};
+struct Connector {
+    Color color;
+    Shape shape;
+    Connector(const Color& color, const Shape& shape) : color(color), shape(shape) {}
+    Bond bond(const Connector& other) const {
+        bool sameColor = color.name == other.color.name;
+        bool sameShape = shape.name == other.shape.name;
+
+        if (sameColor && sameShape)
+            return Bond::Strong;
+
+        if (sameColor || sameShape)
+            return Bond::Weak;
+
+        return Bond::None;
+    }
+};
+
+int ans;
+struct Node {
+    int id;
+    Connector plug, leftSocket, rightSocket;
+    string data;
+
+    Node* left = nullptr;
+    Node* right = nullptr;
+
+    Node(int id, const Connector& plug, const Connector& leftSocket,
+         const Connector& rightSocket, const string& data)
+        : id(id), plug(plug), leftSocket(leftSocket),
+          rightSocket(rightSocket), data(data) {}
+};
+
+bool can_replace(Bond incoming, Bond existing) {
+    return (incoming != Bond::None && existing == Bond::None) ||
+           (incoming == Bond::Strong && existing == Bond::Weak);
+}
+
+bool visit_socket(Node*& child, const Connector& socket, Node*& incoming) {
+    if (!incoming) return false;
+
+    Bond new_bond = socket.bond(incoming->plug);
+
+    Bond existing_bond = child ? socket.bond(child->plug) : Bond::None;
+
+    if (can_replace(new_bond, existing_bond)) {
+        swap(child, incoming);
+        return true;
+    }
+    return false;
+}
+
+void dfs(Node* node, Node*& incoming) {
+    if (!node || !incoming) return;
+
+    if (!visit_socket(node->left, node->leftSocket, incoming)) {
+        dfs(node->left, incoming);
+    }
+
+    if (!visit_socket(node->right, node->rightSocket, incoming)) {
+        dfs(node->right, incoming);
+    }
+}
+
+void dfs1(Node* node, int &counter) {
+    if (!node) return;
+    dfs1(node->left, counter);
+    counter++;
+    ans += node->id * counter;
+    dfs1(node->right, counter);
+}
+
+void solve() {
+    string line;
+    Node* root = nullptr;
+    while (getline(cin, line)) {
+        int id;
+        char plugColorBuf[64], plugShapeBuf[64];
+        char leftColorBuf[64], leftShapeBuf[64];
+        char rightColorBuf[64], rightShapeBuf[64];
+        char dataBuf[64];
+        if (sscanf(line.c_str(), "id=%d, plug=%63s %63[^,], leftSocket=%63s %63[^,], rightSocket=%63s %63[^,], data=%63s",
+                   &id, plugColorBuf, plugShapeBuf, leftColorBuf, leftShapeBuf, rightColorBuf, rightShapeBuf, dataBuf) != 8) continue;
+        Color plugColor(plugColorBuf), leftColor(leftColorBuf), rightColor(rightColorBuf);
+        Shape plugShape(plugShapeBuf), leftShape(leftShapeBuf), rightShape(rightShapeBuf);
+        Connector plug(plugColor, plugShape), leftSocket(leftColor, leftShape), rightSocket(rightColor, rightShape);
+        string data = dataBuf;
+        Node* node = new Node(id, plug, leftSocket, rightSocket, data);
+        if (!root) {
+            root = node;
+        } else {
+            while (node) {
+                dfs(root, node);
+            }
+        }
+    }
+    ans = 0;
+    int counter = 0;
+    dfs1(root, counter);
+    cout << ans << endl;
+}
 ```
 
 # The Lord of the Wings
