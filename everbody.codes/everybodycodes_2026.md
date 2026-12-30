@@ -4,11 +4,11 @@
 
 ### Melody Made of Code [ No. 3 ]
 
-| Puzzle | Algorithmic concepts |
-| --- | --- |
-| [Quest 1](#quest-1) | Regex parsing, binary encoding, sorting |
-| [Quest 2](#quest-2) | Sparse infinite grid, simulation, flood fill |
-| [Quest 3](#quest-3) | Binary trees, DFS, in-order traversal |
+| Quest | Puzzle | Algorithmic concepts |
+| --- | --- | --- |
+| 1 | [Scales, Bags and a Bit of a Mess](#quest-1) | Regex parsing, binary encoding, sorting |
+| 2 | [How Quack Echoes Back](#quest-2) | Sparse infinite grid, simulation, flood fill |
+| 3 | [Plug and Play](#quest-3) | Binary trees, DFS, in-order traversal |
 
 ### The Lord of the Wings
 
@@ -34,6 +34,14 @@
 | 18 | [The Keyometry](#quest-18) | Monotonic stack, trapping rain water |
 | 19 | [The Glasscraft](#quest-19) | Bitmasks, permutations, greedy |
 | 20 | [The Matchmatics](#quest-20) | Seven-segment display, brute force, base 11 |
+
+### The Digital Atelier [ No. 4 ]
+
+| Quest | Puzzle | Algorithmic concepts |
+| --- | --- | --- |
+| 1 | [The Recamán Drapery](#quest-1-2) | Recamán's sequence, linear probing, non-crossing arcs |
+| 2 | [Sir Sierpiński's Sparkballs](#quest-2-2) | Chaos game, BFS closure, boundary cells |
+| 3 | [Hitomezashi Sashiko Floorplan](#quest-3-2) | Hitomezashi parity, bipartite two-coloring, prefix XOR, separable counting |
 
 # Melody Made of Code [ No. 3 ]
 
@@ -5207,5 +5215,491 @@ void solve() {
     }
 
     cout << to_base(ans) << endl;
+}
+```
+
+# The Digital Atelier [ No. 4 ]
+
+# Quest 1
+
+## Part 1
+
+### Solution 1: Recamán's sequence, simulation, ordered set
+
+This is Recamán's sequence. Start at 0. For each jump `d`, step back to `x - d` if it is non-negative and unvisited, otherwise step forward to `x + d`. Add up the final position of every line.
+
+```cpp
+void solve() {
+    string line;
+    int ans = 0;
+    while (getline(cin, line)) {
+        istringstream iss(line);
+        string token;
+        vector<int> arr;
+        while (getline(iss, token, ',')) {
+            arr.emplace_back(stoi(token));
+        }
+        set<int> vis;
+        int x = 0;
+        vis.emplace(x);
+        for (int d : arr) {
+            int cand = x - d;
+            if (cand >= 0 && !vis.count(cand)) {
+                vis.emplace(cand);
+                x = cand;
+            } else {
+                x += d;
+                vis.emplace(x);
+            }
+        }
+        ans += x;
+    }
+    cout << ans << endl;
+}
+```
+
+## Part 2
+
+### Solution 1: Recamán's sequence, simulation, linear probing
+
+Same walk, but a forward step linearly probes `x + d, x + d + 1, …` until it finds an unvisited position.
+
+```cpp
+void solve() {
+    string line;
+    int ans = 0;
+    while (getline(cin, line)) {
+        istringstream iss(line);
+        string token;
+        vector<int> arr;
+        while (getline(iss, token, ',')) {
+            arr.emplace_back(stoi(token));
+        }
+        set<int> vis;
+        int x = 0;
+        vis.emplace(x);
+        for (int d : arr) {
+            int cand = x - d;
+            if (cand >= 0 && !vis.count(cand)) {
+                vis.emplace(cand);
+                x = cand;
+            } else {
+                while (vis.count(x + d)) {
+                    d++;
+                }
+                x += d;
+                vis.emplace(x);
+            }
+        }
+        ans += x;
+    }
+    cout << ans << endl;
+}
+```
+
+## Part 3
+
+### Solution 1: arc diagram, interval interleaving, non-crossing arcs, linear probing
+
+Each move draws an arc between its endpoints, and arcs alternate between two sides based on how many positions have been visited. Arcs on the same side may not cross, so each side must stay a family of nested or disjoint intervals. Two arcs `[a, b]` and `[l, r]` cross when their endpoints interleave (`l < a < r < b` or `a < l < b < r`), checked against every arc on that side. A backward step needs an unvisited, non-negative target whose arc crosses nothing on its side. A forward step tries `pos + d, pos + d + 1, …` until the target is unvisited and no arc starts inside the new span and ends past it. If an arc starts left of `pos` and ends inside the span, every larger target crosses it too, so the step is skipped.
+
+```cpp
+bool left_extending_interleave(int a, int b, int l, int r) {
+    return l < a && a < r && r < b;
+}
+
+bool right_extending_interleave(int a, int b, int l, int r) {
+    return a < l && l < b && b < r;
+}
+
+bool interleave(int a, int b, const vector<pair<int, int>>& intervals) {
+    for (const auto& [l, r] : intervals) {
+        if (left_extending_interleave(a, b, l, r) || right_extending_interleave(a, b, l, r)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool right_interleave(int a, int b, const vector<pair<int, int>> &intervals) {
+    for (const auto &[l, r] : intervals) {
+        if (right_extending_interleave(a, b, l, r)) return true;
+    }
+    return false;
+}
+
+bool left_interleave(int a, int b, const vector<pair<int, int>> &intervals) {
+    for (const auto &[l, r] : intervals) {
+        if (left_extending_interleave(a, b, l, r)) return true;
+    }
+    return false;
+}
+
+void solve() {
+    string line;
+    int ans = 0;
+    while (getline(cin, line)) {
+        istringstream iss(line);
+        string token;
+        vector<int> arr;
+        while (getline(iss, token, ',')) {
+            arr.emplace_back(stoi(token));
+        }
+        set<int> vis;
+        vector<pair<int, int>> intervals[2];
+        int pos = 0;
+        vis.emplace(pos);
+        for (int d : arr) {
+            int side = vis.size() % 2;
+            vector<pair<int, int>> &cur_intervals = intervals[side];
+            int cand = pos - d;
+            if (cand >= 0 && !vis.count(cand) && !interleave(cand, pos, cur_intervals)) {
+                cur_intervals.emplace_back(cand, pos);
+                vis.emplace(cand);
+                pos = cand;
+            } else {
+                int cand = pos + d;
+                while (true) {
+                    if (left_interleave(pos, cand, cur_intervals)) {
+                        break;
+                    }
+                    if (!vis.count(cand) && !right_interleave(pos, cand, cur_intervals)) {
+                        cur_intervals.emplace_back(pos, cand);
+                        vis.emplace(cand);
+                        pos = cand;
+                        break;
+                    }
+                    cand++;
+                }
+            }
+        }
+        ans += pos;
+    }
+    cout << ans << endl;
+}
+```
+
+# Quest 2
+
+## Part 1
+
+### Solution 1: parsing, chaos game, integer midpoints, set
+
+Parse the named points and the move string. This is the chaos game: each move goes to the integer midpoint between the current position and the named beacon. Count the distinct positions visited, the start included.
+
+```cpp
+void solve() {
+    map<string, pair<int, int>> coords;
+    set<pair<int, int>> vis;
+    string moves, line;
+
+    while (getline(cin, line)) {
+        char name[256];
+        int x, y;
+        if (sscanf(line.c_str(), "%15[^=]=[%d,%d]", name, &x, &y) == 3) {
+            coords[name] = {x, y};
+        } else if (sscanf(line.c_str(), "MOVES=%s", name) == 1) {
+            moves = name;
+        }
+    }
+    auto [x, y] = coords["START"];
+    vis.emplace(x, y);
+    for (char move : moves) {
+        auto [tx, ty] = coords[string(1, move)];
+        x = (x + tx) / 2;
+        y = (y + ty) / 2;
+        vis.emplace(x, y);
+    }
+    int ans = vis.size();
+    cout << ans << endl;
+}
+```
+
+## Part 2
+
+### Solution 1: chaos game, 4-neighborhood, boundary cells
+
+Run the same walk, then count the distinct cells that are 4-adjacent to a visited cell but not visited themselves.
+
+```cpp
+int dx[4] = {0, 1, 0, -1};
+int dy[4] = {1, 0, -1, 0};
+
+void solve() {
+    map<string, pair<int, int>> coords;
+    set<pair<int, int>> vis, fire;
+    string moves, line;
+
+    while (getline(cin, line)) {
+        char name[256];
+        int x, y;
+        if (sscanf(line.c_str(), "%15[^=]=[%d,%d]", name, &x, &y) == 3) {
+            coords[name] = {x, y};
+        } else if (line.rfind("MOVES=", 0) == 0) {
+            moves = line.substr(6);
+        }
+    }
+    auto [x, y] = coords["START"];
+    vis.emplace(x, y);
+    for (char move : moves) {
+        auto [tx, ty] = coords[string(1, move)];
+        x = (x + tx) / 2;
+        y = (y + ty) / 2;
+        vis.emplace(x, y);
+    }
+    for (const auto &[x, y] : vis) {
+        for (int i = 0; i < 4; ++i) {
+            int nx = x + dx[i], ny = y + dy[i];
+            if (vis.count({nx, ny})) continue;
+            fire.emplace(nx, ny);
+        }
+    }
+    int ans = fire.size();
+    cout << ans << endl;
+}
+```
+
+## Part 3
+
+### Solution 1: iterated function system, bfs, closure, boundary cells
+
+The three midpoint maps form an iterated function system whose attractor is a Sierpiński triangle. There is no move string, so find every position reachable from `START` by repeatedly jumping to the midpoint with beacon `A`, `B` or `C`, using BFS over a set. Count the boundary cells of that set as in part 2.
+
+```cpp
+const string BEACON = "ABC";
+int dx[4] = {0, 1, 0, -1};
+int dy[4] = {1, 0, -1, 0};
+
+void solve() {
+    map<string, pair<int, int>> coords;
+    set<pair<int, int>> vis, fire;
+    string moves, line;
+
+    while (getline(cin, line)) {
+        char name[256];
+        int x, y;
+        sscanf(line.c_str(), "%15[^=]=[%d,%d]", name, &x, &y);
+        coords[name] = {x, y};
+    }
+    auto [x, y] = coords["START"];
+    vis.emplace(x, y);
+    queue<pair<int, int>> q;
+    q.emplace(x, y);
+    while (!q.empty()) {
+        auto [x, y] = q.front();
+        q.pop();
+        for (char beacon : BEACON) {
+            auto [tx, ty] = coords[string(1, beacon)];
+            int nx = (x + tx) / 2, ny = (y + ty) / 2;
+            if (vis.count({nx, ny})) continue;
+            vis.emplace(nx, ny);
+            q.emplace(nx, ny);
+        }
+    }
+    for (const auto &[x, y] : vis) {
+        for (int i = 0; i < 4; ++i) {
+            int nx = x + dx[i], ny = y + dy[i];
+            if (vis.count({nx, ny})) continue;
+            fire.emplace(nx, ny);
+        }
+    }
+    int ans = fire.size();
+    cout << ans << endl;
+}
+```
+
+# Quest 3
+
+## Part 1
+
+### Solution 1: hitomezashi pattern, parity, periodic sequences
+
+The offsets repeat and describe dashed wall lines. Row `r` has a wall above column `c` when `c % 2 == H(r)` and below it when `c % 2 == H(r + 1)`. Column `c` has a wall left of row `r` when `r % 2 == V(c)` and right of it when `r % 2 == V(c + 1)`. Count the cells walled on all four sides.
+
+```cpp
+void solve() {
+    int width = -1, height = -1;
+    string horizontal_offsets, vertical_offsets;
+    string line;
+    for (int i = 0; i < 4 && getline(cin, line); ++i) {
+        int pos = line.find('=');
+        string key = line.substr(0, pos);
+        string value = line.substr(pos + 1);
+        if (key == "width") width = stoi(value);
+        else if (key == "height") height = stoi(value);
+        else if (key == "horizontal-offsets") horizontal_offsets = value;
+        else if (key == "vertical-offsets") vertical_offsets = value;
+    }
+    int N = horizontal_offsets.size(), M = vertical_offsets.size();
+    int ans = 0;
+    for (int i = 0; i < height; ++i) {
+        for (int j = 0; j < width; ++j) {
+            int h1 = horizontal_offsets[i % N] - '0';
+            int h2 = horizontal_offsets[(i + 1) % N] - '0';
+            int v1 = vertical_offsets[j % M] - '0';
+            int v2 = vertical_offsets[(j + 1) % M] - '0';
+            if (j % 2 == h1 && j % 2 == h2 && i % 2 == v1 && i % 2 == v2) {
+                ans++;
+            }
+        }
+    }
+    cout << ans << endl;
+}
+```
+
+## Part 2
+
+### Solution 1: bfs, flood fill, connected components, bipartite two-coloring
+
+Flood fill the regions through the gaps in the walls. A Hitomezashi pattern is always two-colorable, so the region adjacency graph is bipartite and regions that share a wall get opposite colors: a new region takes the opposite color of the cell above it, or of the cell to its left on the top row. Count the fully walled cells of each color and output the larger count.
+
+```cpp
+int R, C;
+string horizontal_offsets, vertical_offsets;
+vector<vector<int>> colors;
+
+int dr[4] = {-1, 1, 0, 0};
+int dc[4] = {0, 0, -1, 1};
+
+bool in_bounds(int r, int c) {
+    return r >= 0 && r < R && c >= 0 && c < C;
+}
+
+void bfs(int r, int c, int color) {
+    int N = horizontal_offsets.size();
+    int M = vertical_offsets.size();
+    queue<pair<int, int>> q;
+    q.emplace(r, c);
+    colors[r][c] = color;
+    while (!q.empty()) {
+        auto [r, c] = q.front();
+        q.pop();
+        int h1 = horizontal_offsets[r % N] - '0';
+        int h2 = horizontal_offsets[(r + 1) % N] - '0';
+        int v1 = vertical_offsets[c % M] - '0';
+        int v2 = vertical_offsets[(c + 1) % M] - '0';
+        bool blocked[4] = {
+            c % 2 == h1, // Up
+            c % 2 == h2, // Down
+            r % 2 == v1, // Left
+            r % 2 == v2  // Right
+        };
+        for (int d = 0; d < 4; ++d) {
+            if (blocked[d]) continue;
+            int nr = r + dr[d];
+            int nc = c + dc[d];
+            if (!in_bounds(nr, nc) || colors[nr][nc] != -1) continue;
+            q.emplace(nr, nc);
+            colors[nr][nc] = color;
+        }
+    }
+}
+
+void solve() {
+    string line;
+    for (int i = 0; i < 4 && getline(cin, line); ++i) {
+        int pos = line.find('=');
+        string key = line.substr(0, pos);
+        string value = line.substr(pos + 1);
+        if (key == "width") C = stoi(value);
+        else if (key == "height") R = stoi(value);
+        else if (key == "horizontal-offsets") horizontal_offsets = value;
+        else if (key == "vertical-offsets") vertical_offsets = value;
+    }
+    int N = horizontal_offsets.size(), M = vertical_offsets.size();
+    colors.assign(R, vector<int>(C, -1));
+    for (int i = 0; i < R; ++i) {
+        for (int j = 0; j < C; ++j) {
+            if (colors[i][j] != -1) continue;
+            int color = 0;
+            if (i > 0) {
+                color = !colors[i - 1][j];
+            } else if (j > 0) {
+                color = !colors[i][j - 1];
+            }
+            bfs(i, j, color);
+        }
+    }
+    int cnt[2] = {0, 0};
+    for (int i = 0; i < R; ++i) {
+        for (int j = 0; j < C; ++j) {
+            int h1 = horizontal_offsets[i % N] - '0';
+            int h2 = horizontal_offsets[(i + 1) % N] - '0';
+            int v1 = vertical_offsets[j % M] - '0';
+            int v2 = vertical_offsets[(j + 1) % M] - '0';
+            if (j % 2 == h1 && j % 2 == h2 && i % 2 == v1 && i % 2 == v2) {
+                cnt[colors[i][j]]++;
+            }
+        }
+    }
+    int ans = max(cnt[0], cnt[1]);
+    cout << ans << endl;
+}
+```
+
+## Part 3
+
+### Solution 1: hitomezashi pattern, prefix xor, separable counting, bucketing
+
+The grid is too large to fill, so factor it. A cell's color is a row bit XOR a column bit. Both bits are prefix XORs of wall crossings. The row bit is tracked down column 0 and flips at line `r` when `H(r) == 0`. The column bit is tracked per row parity `p` and flips at line `c` when `V(c) == p`. A cell is fully walled when `H(r) == H(r + 1) == c % 2` and `V(c) == V(c + 1) == r % 2`. So bucket the rows by `(r % 2, H(r), row bit)` and the columns by `(V(c), c % 2, column bit)`, multiply the counts of matching buckets, and add each product to color `x ^ y`. This takes `O(R + C)`.
+
+```cpp
+using int64 = long long;
+
+int R, C;
+string horizontal_offsets, vertical_offsets;
+
+int H(int r) {
+    return horizontal_offsets[r % horizontal_offsets.size()] - '0';
+}
+
+int V(int c) {
+    return vertical_offsets[c % vertical_offsets.size()] - '0';
+}
+
+void solve() {
+    string line;
+    for (int i = 0; i < 4 && getline(cin, line); ++i) {
+        int pos = line.find('=');
+        string key = line.substr(0, pos);
+        string value = line.substr(pos + 1);
+        if (key == "width") C = stoi(value);
+        else if (key == "height") R = stoi(value);
+        else if (key == "horizontal-offsets") horizontal_offsets = value;
+        else if (key == "vertical-offsets") vertical_offsets = value;
+    }
+    int64 rows[2][2][2] = {}, cols[2][2][2] = {};
+    int col = 0;
+    for (int r = 0; r < R; ++r) {
+        if (r > 0) {
+            col ^= (H(r) == 0);
+        }
+        if (H(r) != (H(r + 1))) continue;
+        int p = r % 2;
+        int a = H(r);
+        rows[p][a][col]++;
+    }
+    int B[2] = {};
+    for (int c = 0; c < C; ++c) {
+        if (c > 0) {
+            B[V(c)] ^= 1;
+        }
+        if (V(c) != V(c + 1)) continue;
+        int p = V(c);
+        int a = c % 2;
+        cols[p][a][B[V(c)]]++;
+    }
+    int64 cnt[2] = {};
+    for (int p = 0; p < 2; ++p) {
+        for (int a = 0; a < 2; ++a) {
+            for (int x = 0; x < 2; ++x) {
+                for (int y = 0; y < 2; ++y) {
+                    cnt[x ^ y] += rows[p][a][x] * cols[p][a][y];
+                }
+            }
+        }
+    }
+    int64 ans = max(cnt[0], cnt[1]);
+    cout << ans << endl;
 }
 ```
