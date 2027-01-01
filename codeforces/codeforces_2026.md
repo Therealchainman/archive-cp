@@ -2265,3 +2265,288 @@ int main() {
     return 0;
 }
 ```
+
+# Codeforces Round 1142 (Div. 3)
+
+## A. Tired Knights
+
+### Solution 1: greedy, implementation
+
+A knight at either end has only one neighbor and loses 1, and an interior knight has two neighbors and loses 2. The answer is the larger of max(a_1, a_n) - 1 and max(a) - 2.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<int> A;
+
+void solve() {
+    cin >> N;
+    A.resize(N);
+    for (int i = 0; i < N; i++) {
+        cin >> A[i];
+    }
+    int ans = max(A[0], A[N - 1]) - 1;
+    int mx = *max_element(A.begin(), A.end());
+    ans = max(ans, mx - 2);
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## B. The Last Piece
+
+### Solution 1: greedy, math, strings, work backwards
+
+If the string ends in `L`, the answer is impossible, so output -1. Otherwise work backwards from the end, starting with 1. Each `S` maps the count x to 2x + 1, and each `L` maps it to x + 1. The count can reach about 2^50, so use 64-bit integers.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+string s;
+
+void solve() {
+    cin >> s;
+    if (s.back() == 'L') {
+        cout << -1 << endl;
+        return;
+    }
+    int64 ans = 1;
+    reverse(s.begin(), s.end());
+    for (char c : s) {
+        if (c == 'S') {
+            ans += ans + 1;
+        } else {
+            ans++;
+        }
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## C. Minimum Difference
+
+### Solution 1: constructive algorithms, math, distinct integers
+
+The smallest possible sum of n distinct positive integers is 1 + 2 + ... + n = n(n + 1) / 2. If that is already larger than s, output -1. Otherwise spread the leftover d = s - n(n + 1) / 2 as evenly as possible. Shift the block 1..n up by d / n, then add 1 to the largest d % n values. The values stay distinct, and the gap between the largest and smallest stays as small as possible.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N, S;
+
+void solve() {
+    cin >> N >> S;
+    int x = N * (N + 1) / 2;
+    if (x > S) {
+        cout << -1 << endl;
+        return;
+    }
+    int delta = S - x;
+    int quotient = delta / N;
+    int rem = delta % N;
+    vector<int> ans(N);
+    iota(ans.begin(), ans.end(), quotient + 1);
+    for (int i = 0; i < rem; ++i) {
+        ans[N - 1 - i]++;
+    }
+    for (int x : ans) {
+        cout << x << " ";
+    }
+    cout << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## D. Ooowl
+
+### Solution 1: greedy, strings, subsequence, case analysis
+
+The target is a subsequence of the form o...owl with at least one `o`. Take the last `l`, then the last `w` before it, so the prefix before the `w` is as long as possible. Every `o` in that prefix counts, and each of the k changes can turn one more prefix character into `o`. That gives min(pos_w, cnt_o + k) + 2, or 0 if no `o` fits. Changes can also create the `w` or `l`, so try a few other cases as well: change the last character to `l` (cost 1), change the last two to `wl` (cost 2), or change the character just before the last `l` to `w` (cost 1). Take the best of all cases.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N, K;
+string S;
+
+int calc(const string &s, int k) {
+    if (k < 0) return 0;
+    auto pos = s.rfind('l');
+    if (pos == string::npos) {
+        return 0;
+    }
+    pos = s.rfind('w', pos);
+    if (pos == string::npos) {
+        return 0;
+    }
+    int ans = min<int>(pos, count(s.begin(), s.begin() + pos, 'o') + k);
+    if (ans == 0) return 0;
+    return ans + 2;
+}
+
+void solve() {
+    cin >> N >> K >> S;
+    int ans = calc(S, K);
+    ans = max(ans, calc(S.substr(0, N - 1) + 'l', K - 1));
+    ans = max(ans, calc(S.substr(0, N - 2) + "wl", K - 2));
+    auto pos = S.rfind('l');
+    if (pos != string::npos && pos > 0) {
+        ans = max(ans, calc(S.substr(0, pos - 1) + 'w' + S.substr(pos), K - 1));
+    }
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## E. One-Step Shuffle
+
+### Solution 1: dynamic programming, adjacent swaps
+
+Each element moves at most one position, which means choosing disjoint adjacent pairs to swap. The goal is to minimize the sum of |b_i - b_{i-1}|. Keep two DP states for each index i: dp0, where a_i stays in place (so the last element is a_i), and dp1, where a_i swapped with a_{i-1} (so the last element is a_{i-1}). A swap at i can follow either an unswapped i - 2, whose previous last element is a_{i-2}, or a swap at (i-3, i-2), whose previous last element is a_{i-3}. The transitions only need the last placed element, so the DP runs in O(n) with O(1) memory.
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+using int64 = long long;
+
+const int64 INF = numeric_limits<int64>::max();
+int N;
+vector<int> A;
+
+void solve() {
+    cin >> N;
+    A.assign(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cin >> A[i];
+    }
+    int64 dp0 = abs(A[1] - A[0]);
+    int64 dp1 = dp0;
+    int64 prev0 = 0, prev1 = INF;
+    for (int i = 2; i < N; ++i) {
+        int64 cur0 = min(dp0 + abs(A[i] - A[i - 1]), dp1 + abs(A[i] - A[i - 2]));
+        int64 cur1 = prev0 + abs(A[i] - A[i - 2]);
+        if (i > 2) {
+            cur1 = min(cur1, prev1 + abs(A[i] - A[i - 3]));
+        }
+        cur1 += abs(A[i] - A[i - 1]);
+        prev0 = dp0;
+        prev1 = dp1;
+        dp0 = cur0;
+        dp1 = cur1;
+    }
+    cout << min(dp0, dp1) << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
+
+## F1. Monkey on Trees (Easy Version)
+
+### Solution 1: greedy, dp, invariant x + h
+
+The key quantity for each tree is x_i + h_i. Start from the first tree's value and scan left to right. The reachable maximum goes up by one exactly when a tree's value is the current maximum plus one. If the last tree's value is beyond the reachable maximum, output -1. Otherwise the answer is max(0, (x_n + h_n) - (x_1 + h_1)).
+
+```cpp
+#include <bits/stdc++.h>
+#define endl "\n";
+using namespace std;
+
+int N;
+vector<int> X, H;
+
+void solve() {
+    cin >> N;
+    X.assign(N, 0);
+    H.assign(N, 0);
+    for (int i = 0; i < N; ++i) {
+        cin >> X[i] >> H[i];
+    }
+    int start = X[0] + H[0];
+    int mx = start;
+    int val = start;
+    for (int i = 1; i < N; ++i) {
+        val = X[i] + H[i];
+        if (mx + 1 == val) {
+            mx++;
+        }
+    }
+    if (mx < val) {
+        cout << -1 << endl;
+        return;
+    }
+    int ans = max(0, val - start);
+    cout << ans << endl;
+}
+
+int main() {
+    ios::sync_with_stdio(false);
+    cin.tie(nullptr);
+    int T = 0;
+    cin >> T;
+    while (T--) {
+        solve();
+    }
+    return 0;
+}
+```
